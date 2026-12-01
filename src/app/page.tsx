@@ -86,10 +86,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const topHelper = helpers[0];
   const figureStyles = [
-    'bg-brand-700 text-white',
-    'bg-brand-100 text-brand-900',
     'bg-ink text-white',
-    'border-line border bg-white text-ink',
+    'bg-white text-ink',
+    'bg-white text-ink',
+    'bg-white text-ink',
   ];
 
   return (
@@ -138,7 +138,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                     <span
                       key={helper.id}
                       className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-white text-lg font-bold ${
-                        ['bg-brand-700 text-white', 'bg-brand-200 text-brand-900', 'bg-ink text-white'][index % 3]
+                        ['bg-ink text-white', 'bg-mute-bg text-ink', 'bg-brand-700 text-white'][index % 3]
                       }`}
                     >
                       {helper.firstName.charAt(0)}
@@ -158,18 +158,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
           {/* Visuel : logo encadré et pastilles flottantes (données réelles) */}
           <div className="relative mx-auto w-full max-w-md px-4 pt-4 pb-10 md:px-0">
-            <div aria-hidden="true" className="bg-brand-700 absolute inset-x-8 top-10 bottom-4 rotate-6 rounded-[3rem]" />
-            <div aria-hidden="true" className="bg-brand-200 absolute -top-2 -right-2 h-24 w-24 rounded-full" />
             <Image
               src="/logo-proxiclic.png"
               alt=""
               width={512}
               height={512}
               priority
-              className="shadow-soft relative w-full -rotate-2 rounded-[3rem] border-8 border-white"
+              className="shadow-soft relative w-full rounded-[2.5rem]"
             />
             {stats.completed > 0 && (
-              <p className="sticker absolute top-10 -left-2 -rotate-3 md:-left-10">
+              <p className="sticker absolute top-10 -left-2 md:-left-10">
                 <span aria-hidden="true" className="bg-ok-bg flex h-11 w-11 items-center justify-center rounded-full text-xl">
                   ✓
                 </span>
@@ -180,7 +178,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             )}
             {topHelper && (
-              <p className="sticker absolute right-0 bottom-0 rotate-2 md:-right-6">
+              <p className="sticker absolute right-0 bottom-0 md:-right-6">
                 <span aria-hidden="true" className="bg-brand-100 flex h-11 w-11 items-center justify-center rounded-full text-xl">
                   {gradeFor(topHelper.stats.completed).icon}
                 </span>
@@ -220,7 +218,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <li
                 key={key}
                 className={`lift shadow-soft flex min-h-14 items-center gap-3 rounded-full py-2 pr-6 pl-2 text-lg font-bold ${
-                  index % 3 === 0 ? 'bg-brand-700 text-white' : index % 3 === 1 ? 'bg-white' : 'bg-brand-100 text-brand-900'
+                  index === 0 ? 'bg-ink text-white' : 'bg-white'
                 }`}
               >
                 <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-2xl">
@@ -234,7 +232,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {/* Étapes */}
         <section className="px-3 sm:px-4" aria-labelledby="etapes">
-          <div className="bg-brand-100 mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
+          <div className="bg-white mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
             <div className="mx-auto max-w-5xl">
               <p className="eyebrow bg-white">En 3 étapes</p>
               <h2 id="etapes" className="section-title">
@@ -242,8 +240,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </h2>
               <ol className="mt-10 grid gap-5 md:grid-cols-3">
                 {STEPS.map((step, index) => (
-                  <li key={step.title} className={`lift card border-0 ${index === 1 ? 'md:translate-y-6' : ''}`}>
-                    <span aria-hidden="true" className="font-display text-brand-200 text-7xl leading-none font-extrabold">
+                  <li key={step.title} className={`lift card border-0 `}>
+                    <span aria-hidden="true" className="font-display text-ink/15 text-7xl leading-none font-bold">
                       0{index + 1}
                     </span>
                     <h3 className="mt-3 text-2xl">{step.title}</h3>
@@ -270,26 +268,26 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <li
                   key={helper.id}
                   className={`lift relative flex flex-col rounded-3xl p-6 pt-14 ${
-                    index === 0 ? 'bg-brand-700 shadow-pop text-white' : 'border-line shadow-soft border bg-white'
+                    index === 0 ? 'bg-ink text-white' : 'shadow-soft border border-black/5 bg-white'
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`font-display absolute -top-10 left-6 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white text-3xl font-extrabold ${
-                      index === 0 ? 'text-brand-700 bg-brand-100' : 'bg-brand-700 text-white'
+                      index === 0 ? 'text-ink bg-white' : 'bg-ink text-white'
                     }`}
                   >
                     {helper.firstName.charAt(0)}
                   </span>
                   <span
                     className={`font-display absolute top-4 right-5 text-5xl leading-none font-extrabold ${
-                      index === 0 ? 'text-brand-200' : 'text-brand-200'
+                      index === 0 ? 'text-white/40' : 'text-ink/20'
                     }`}
                   >
                     <span className="sr-only">Numéro </span>#{index + 1}
                   </span>
                   <h3 className="text-2xl">{displayName(helper)}</h3>
-                  <p className={index === 0 ? 'text-brand-100' : 'text-ink-soft'}>
+                  <p className={index === 0 ? 'text-white/75' : 'text-ink-soft'}>
                     {helper.neighborhood}, {helper.city}
                   </p>
                   <p className="mt-4">
@@ -315,7 +313,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                   </p>
                   {helper.bio && <p className="mt-4 flex-1">{helper.bio}</p>}
                   {helper.skills && (
-                    <p className={`mt-4 text-sm ${index === 0 ? 'text-brand-100' : 'text-ink-soft'}`}>{helper.skills}</p>
+                    <p className={`mt-4 text-sm ${index === 0 ? 'text-white/75' : 'text-ink-soft'}`}>{helper.skills}</p>
                   )}
                   <p className="mt-5">
                     <Link
@@ -340,7 +338,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <h2 id="grades" className="section-title">
                 Les grades Proxi’Clic
               </h2>
-              <p className="text-brand-100 mt-2 max-w-2xl text-lg">
+              <p className="text-white/75 mt-2 max-w-2xl text-lg">
                 Chaque coup de main compte : plus un aidant rend service, plus il monte en grade.
               </p>
               <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -363,7 +361,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       </span>
                     </span>
                     <h3 className="mt-4 text-xl">{grade.name}</h3>
-                    <p className={`mt-1 text-sm ${index === GRADES.length - 1 ? 'text-brand-100' : 'text-ink-soft'}`}>
+                    <p className={`mt-1 text-sm ${index === GRADES.length - 1 ? 'text-white/75' : 'text-ink-soft'}`}>
                       {grade.description}
                     </p>
                   </li>
@@ -393,12 +391,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                   <li
                     key={review.id}
                     className={`lift relative break-inside-avoid rounded-3xl p-6 ${
-                      featured ? 'bg-brand-700 shadow-pop text-white' : 'border-line shadow-soft border bg-white'
+                      featured ? 'bg-ink text-white' : 'shadow-soft border border-black/5 bg-white'
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className={`font-display absolute top-2 right-5 text-8xl leading-none ${featured ? 'text-brand-600' : 'text-brand-100'}`}
+                      className={`font-display absolute top-2 right-5 text-8xl leading-none ${featured ? 'text-brand-600' : 'text-mute-bg'}`}
                     >
                       ”
                     </span>
@@ -432,8 +430,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       </span>
                       <p className="leading-snug">
                         <strong>{displayName(review.author)}</strong>
-                        <span className={featured ? 'text-brand-100' : 'text-ink-soft'}> · {review.author.neighborhood}</span>
-                        <span className={`block text-sm ${featured ? 'text-brand-100' : 'text-ink-soft'}`}>
+                        <span className={featured ? 'text-white/75' : 'text-ink-soft'}> · {review.author.neighborhood}</span>
+                        <span className={`block text-sm ${featured ? 'text-white/75' : 'text-ink-soft'}`}>
                           Aidé(e) par{' '}
                           <Link href={`/aidants/${review.helper.id}`} className="font-bold underline underline-offset-4">
                             {displayName(review.helper)}
@@ -445,7 +443,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                       <ReportLink
                         subject={`Signalement de l’avis n° ${review.id}`}
                         label="Signaler cet avis"
-                        className={featured ? 'text-brand-100' : 'text-ink-soft'}
+                        className={featured ? 'text-white/75' : 'text-ink-soft'}
                       />
                     </p>
                   </li>
@@ -458,7 +456,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Demandes récentes */}
         {openRequests.length > 0 && (
           <section className="px-3 sm:px-4" aria-labelledby="recentes">
-            <div className="bg-brand-100 mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
+            <div className="bg-white mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
               <div className="mx-auto max-w-5xl">
                 <p className="eyebrow bg-white">
                   <span aria-hidden="true" className="bg-brand-700 h-2.5 w-2.5 rounded-full" /> En direct
@@ -501,12 +499,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <h2 className="section-title">Questions fréquentes</h2>
             <div className="mt-8 space-y-3">
               {FAQ.map((item) => (
-                <details key={item.question} className="group border-line shadow-soft open:border-brand-700 rounded-3xl border bg-white">
+                <details key={item.question} className="group border-line shadow-soft open:border-ink rounded-3xl border bg-white">
                   <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-6 py-3 text-lg font-bold [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <span
                       aria-hidden="true"
-                      className="bg-brand-100 text-brand-700 group-open:bg-brand-700 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl leading-none transition-transform group-open:rotate-45 group-open:text-white"
+                      className="bg-mute-bg text-ink group-open:bg-ink flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl leading-none transition-transform group-open:rotate-45 group-open:text-white"
                     >
                       +
                     </span>
@@ -517,7 +515,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </div>
           </div>
 
-          <aside aria-labelledby="conseils" className="bg-brand-700 shadow-pop self-start rounded-3xl p-7 text-white lg:mt-24 lg:rotate-1">
+          <aside aria-labelledby="conseils" className="bg-ink self-start rounded-[1.75rem] p-8 text-white lg:mt-24">
             <span aria-hidden="true" className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-3xl">
               🔒
             </span>
@@ -543,22 +541,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Appel à l'action */}
         {!user && (
           <section className="px-3 sm:px-4" aria-labelledby="rejoindre">
-            <div className="bg-brand-700 relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] px-6 py-16 text-center text-white sm:px-10">
-              <div aria-hidden="true" className="bg-brand-600 absolute -top-16 -left-16 h-56 w-56 rounded-full" />
-              <div aria-hidden="true" className="bg-brand-800 absolute -right-10 -bottom-20 h-64 w-64 rounded-full" />
-              <div className="relative">
+            <div className="bg-ink relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] px-6 py-16 text-center text-white sm:px-10">
+              <div aria-hidden="true" className="bg-brand-700/60 absolute -top-24 left-1/2 h-48 w-[36rem] -translate-x-1/2 rounded-full blur-3xl" />
+                <div className="relative">
                 <h2 id="rejoindre" className="mx-auto max-w-3xl text-4xl font-extrabold sm:text-5xl">
                   Rejoignez l’entraide numérique de votre quartier
                 </h2>
-                <p className="text-brand-100 mx-auto mt-4 max-w-2xl text-lg">
+                <p className="text-white/75 mx-auto mt-4 max-w-2xl text-lg">
                   Que vous ayez besoin d’un coup de main ou envie d’en donner un, l’inscription ne prend que quelques
                   minutes.
                 </p>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                  <Link href="/inscription?role=client" className="btn btn-lg text-brand-700 hover:bg-brand-100 bg-white">
+                  <Link href="/inscription?role=client" className="btn btn-lg text-ink hover:bg-mute-bg bg-white">
                     J’ai besoin d’aide <span aria-hidden="true">→</span>
                   </Link>
-                  <Link href="/inscription?role=helper" className="btn btn-lg hover:text-brand-700 border-white text-white hover:bg-white">
+                  <Link href="/inscription?role=helper" className="btn btn-lg hover:text-ink border-white text-white hover:bg-white">
                     Je propose mon aide
                   </Link>
                 </div>

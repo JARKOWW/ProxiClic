@@ -1,31 +1,32 @@
 @import 'tailwindcss';
 
-/* Identité Proxi'Clic : bordeaux profond, rose poudré, fonds clairs et texte très contrasté. */
+/* Identité Proxi'Clic : neutres façon Apple, bordeaux en accent unique façon Nothing. */
 @theme {
-  --color-brand-50: #fef5f6;
-  --color-brand-100: #fadadd;
-  --color-brand-200: #f2bcc2;
+  --color-brand-50: #fafafc;
+  --color-brand-100: #efeff2;
+  --color-brand-200: #d8d8de;
   --color-brand-600: #a31621;
   --color-brand-700: #8b0000;
   --color-brand-800: #6b0000;
   --color-brand-900: #450a0a;
 
-  --color-ink: #231417;
-  --color-ink-soft: #55444a;
-  --color-paper: #fffbfa;
-  --color-line: #e3cfd2;
-  --color-line-strong: #8c6f74;
+  --color-ink: #1d1d1f;
+  --color-ink-soft: #515154;
+  --color-paper: #f5f5f7;
+  --color-line: #e5e5ea;
+  --color-line-strong: #86868b;
 
   --color-ok-bg: #e4f3e7;
   --color-ok-ink: #14532d;
   --color-warn-bg: #fff0d1;
   --color-warn-ink: #6b4000;
-  --color-mute-bg: #efe9ea;
-  --color-mute-ink: #4a3d41;
+  --color-mute-bg: #ececf0;
+  --color-mute-ink: #3a3a3c;
 
-  --font-display: var(--font-bricolage), var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --shadow-soft: 0 18px 40px -18px rgb(139 0 0 / 0.22), 0 2px 6px -2px rgb(35 20 23 / 0.06);
-  --shadow-pop: 0 24px 50px -20px rgb(139 0 0 / 0.45);
+  --font-display: var(--font-inter), var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.12);
+  --shadow-pop: 0 20px 40px -24px rgb(0 0 0 / 0.35);
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
   --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -44,10 +45,6 @@
 
   body {
     background-color: var(--color-paper);
-    background-image:
-      radial-gradient(60rem 30rem at 100% -5%, rgb(250 218 221 / 0.55), transparent 60%),
-      radial-gradient(40rem 26rem at -10% 35%, rgb(250 218 221 / 0.35), transparent 60%);
-    background-repeat: no-repeat;
     color: var(--color-ink);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -57,8 +54,8 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    line-height: 1.12;
-    letter-spacing: -0.02em;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     font-weight: 700;
     text-wrap: balance;
   }
@@ -72,7 +69,8 @@
   }
 
   dialog::backdrop {
-    background: rgb(35 20 23 / 0.6);
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(8px);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -95,13 +93,13 @@
 
   /* Boutons : cible de 48 px minimum. */
   .btn {
-    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-transparent px-6 py-2.5 text-center text-base font-bold no-underline transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-transparent px-6 py-2.5 text-center text-base font-bold no-underline transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply bg-brand-700 hover:bg-brand-800 text-white shadow-pop;
+    @apply bg-ink hover:bg-black text-white;
   }
   .btn-secondary {
-    @apply border-brand-700 text-brand-700 hover:bg-brand-100 bg-white;
+    @apply border-ink text-ink hover:bg-mute-bg bg-white;
   }
   .btn-quiet {
     @apply border-line-strong text-ink hover:bg-mute-bg bg-white;
@@ -111,7 +109,7 @@
   }
 
   .card {
-    @apply border-line shadow-soft rounded-3xl border bg-white p-5 sm:p-7;
+    @apply shadow-soft rounded-[1.75rem] border border-black/5 bg-white p-6 sm:p-8;
   }
 
   .label {
@@ -121,10 +119,10 @@
     @apply text-ink-soft mb-1.5 block text-sm;
   }
   .input {
-    @apply border-line-strong text-ink block min-h-12 w-full rounded-2xl border-2 bg-white px-4 py-2.5 text-base placeholder:text-[#7a686d];
+    @apply border-line-strong text-ink block min-h-12 w-full rounded-xl border-2 bg-white px-4 py-2.5 text-base placeholder:text-[#7a686d];
   }
   .input:focus {
-    @apply border-brand-700;
+    @apply border-ink;
   }
   .input[aria-invalid='true'] {
     @apply border-brand-600 bg-brand-50;
@@ -134,7 +132,7 @@
   }
 
   .link {
-    @apply text-brand-700 hover:text-brand-900 font-bold underline underline-offset-4;
+    @apply text-brand-700 hover:text-brand-900 font-bold underline decoration-1 underline-offset-4;
   }
 
   .badge {
@@ -142,26 +140,30 @@
   }
 
   .page-title {
-    @apply text-4xl sm:text-5xl;
+    @apply text-4xl font-bold sm:text-6xl;
   }
 
   /* Petite étiquette au-dessus des titres de section. */
   .eyebrow {
-    @apply bg-brand-100 text-brand-800 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold tracking-wide uppercase;
+    @apply text-ink-soft inline-flex items-center gap-2 font-mono text-sm font-medium tracking-[0.18em] uppercase;
+  }
+  /* Point rouge façon voyant, signature Nothing. */
+  .eyebrow::before {
+    content: '';
+    @apply bg-brand-600 h-2 w-2 shrink-0 rounded-full;
   }
   .section-title {
-    @apply mt-4 text-4xl sm:text-5xl;
+    @apply mt-4 text-4xl sm:text-6xl;
   }
 
   /* Mot surligné au marqueur rose dans les grands titres. */
   .marker {
-    background-image: linear-gradient(transparent 62%, var(--color-brand-200) 62%, var(--color-brand-200) 92%, transparent 92%);
-    @apply px-1;
+    @apply text-brand-700;
   }
 
   /* Carte qui se soulève au survol. */
   .lift {
-    @apply transition-transform duration-200 hover:-translate-y-1;
+    @apply transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-pop;
   }
 
   /* Pastille flottante posée sur les visuels. */
@@ -189,7 +191,7 @@
   .simple-fold > summary::after {
     content: '';
     @apply h-6 w-6 shrink-0 transition-transform duration-200;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b0000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   .simple-fold[open] > summary::after {
     transform: rotate(180deg);
@@ -197,6 +199,6 @@
 
   /* Choix à cocher sous forme de tuile. */
   .simple-choice {
-    @apply border-line has-checked:border-brand-700 has-checked:bg-brand-100 has-focus-visible:outline-ink flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border-2 bg-white px-3 py-2 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2;
+    @apply border-line has-checked:border-ink has-checked:bg-mute-bg has-focus-visible:outline-ink flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border-2 bg-white px-3 py-2 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2;
   }
 }

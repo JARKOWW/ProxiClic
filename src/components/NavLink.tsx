@@ -59,7 +59,7 @@ export function NavLink({ href, badge = 0, live = false, children }: Props) {
       href={href}
       aria-current={active ? 'page' : undefined}
       className={`flex min-h-12 items-center gap-2 rounded-full px-4 font-bold no-underline transition-colors ${
-        active ? 'bg-brand-700 text-white' : 'text-ink hover:bg-brand-100'
+        active ? 'bg-ink text-white' : 'text-ink hover:bg-brand-100'
       }`}
     >
       {children}

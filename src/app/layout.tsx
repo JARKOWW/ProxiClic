@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from 'next/font/google';
+import { Atkinson_Hyperlegible, Geist_Mono, Inter } from 'next/font/google';
 import { HelpAssistant } from '@/components/HelpAssistant';
 import { getCurrentUser, usesSimpleView } from '@/lib/auth';
 import { APP_NAME, APP_TAGLINE } from '@/lib/constants';
@@ -13,13 +13,11 @@ const atkinson = Atkinson_Hyperlegible({
   display: 'swap',
 });
 
-// Police de titres, plus expressive.
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-});
+// Titres sobres et serrés, dans l'esprit Apple.
+const inter = Inter({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-inter', display: 'swap' });
+
+// Petites étiquettes techniques, dans l'esprit Nothing.
+const geistMono = Geist_Mono({ subsets: ['latin'], weight: ['500'], variable: '--font-geist-mono', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s — ${APP_NAME}` },
@@ -27,7 +25,7 @@ export const metadata: Metadata = {
     "Proxi'Clic met en relation des voisins : des jeunes à l'aise avec le numérique aident les seniors pour l'imprimante, le Wi-Fi, le smartphone et bien plus, directement à domicile.",
 };
 
-export const viewport: Viewport = { themeColor: '#8B0000' };
+export const viewport: Viewport = { themeColor: '#f5f5f7' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Le rôle détermine la taille du texte (voir globals.css).
@@ -38,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang="fr"
       data-role={user?.role}
       data-view={user && usesSimpleView(user) ? 'simple' : undefined}
-      className={`${atkinson.variable} ${bricolage.variable}`}>
+      className={`${atkinson.variable} ${inter.variable} ${geistMono.variable}`}>
       <body className="flex min-h-screen flex-col font-sans">
         <a
           href="#contenu"
