@@ -111,7 +111,7 @@
   }
 
   .card {
-    @apply border-line shadow-soft rounded-3xl border bg-white p-5 sm:p-7;
+    @apply shadow-soft rounded-3xl border border-white/70 bg-white/70 p-5 backdrop-blur-xl backdrop-saturate-150 sm:p-7;
   }
 
   .label {
@@ -166,7 +166,7 @@
 
   /* Pastille flottante posée sur les visuels. */
   .sticker {
-    @apply shadow-soft flex items-center gap-3 rounded-2xl bg-white px-4 py-3 font-bold;
+    @apply shadow-soft flex items-center gap-3 rounded-2xl border border-white/70 bg-white/60 px-4 py-3 font-bold backdrop-blur-xl backdrop-saturate-150;
   }
   .page-lead {
     @apply text-ink-soft mt-2 max-w-2xl text-lg;
@@ -198,5 +198,128 @@
   /* Choix à cocher sous forme de tuile. */
   .simple-choice {
     @apply border-line has-checked:border-brand-700 has-checked:bg-brand-100 has-focus-visible:outline-ink flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border-2 bg-white px-3 py-2 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2;
+  }
+}
+
+/* ——— Effets : fond aurore, verre, apparitions au défilement ———
+   Tout est en CSS natif. Sans support (Firefox) ou avec « réduire les animations », le contenu s'affiche simplement. */
+
+/* Halos colorés qui dérivent lentement derrière les surfaces en verre. */
+.aurora {
+  position: fixed;
+  inset: -20vmax;
+  z-index: -10;
+  pointer-events: none;
+  background:
+    radial-gradient(28vmax 28vmax at 20% 25%, rgb(242 188 194 / 0.55), transparent 70%),
+    radial-gradient(24vmax 24vmax at 80% 30%, rgb(163 22 33 / 0.14), transparent 70%),
+    radial-gradient(30vmax 30vmax at 60% 85%, rgb(250 218 221 / 0.6), transparent 70%);
+  filter: blur(40px);
+}
+
+/* Barre de progression de lecture en haut de page. */
+.scroll-progress {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora {
+    animation: aurora-drift 30s ease-in-out infinite alternate;
+  }
+  @keyframes aurora-drift {
+    to {
+      transform: translate3d(6vmax, -4vmax, 0) rotate(12deg) scale(1.1);
+    }
+  }
+
+  /* Entrée de l'accroche au chargement, élément par élément. */
+  .hero-in > * {
+    animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-in > :nth-child(2) { animation-delay: 0.12s; }
+  .hero-in > :nth-child(3) { animation-delay: 0.24s; }
+  .hero-in > :nth-child(4) { animation-delay: 0.36s; }
+  .hero-in > :nth-child(5) { animation-delay: 0.48s; }
+
+  /* Mots du grand titre qui apparaissent un à un. */
+  .hero-in h1 .word {
+    display: inline-block;
+    animation: rise-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(0.1s + var(--i) * 0.07s);
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+      filter: blur(10px);
+    }
+  }
+
+  /* Pastilles qui flottent doucement. */
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .float-late {
+    animation: float 7s ease-in-out -3s infinite;
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-0.75rem);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Apparition au défilement : flou → net, de bas en haut. */
+    .reveal-page section :is(h2, .eyebrow, .page-lead, .lift, details, aside, figure),
+    .reveal-page section > .container-page > p,
+    .reveal-page section > div > p {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    /* Grands blocs qui s'agrandissent légèrement en entrant. */
+    .reveal-page .zoom-in {
+      animation: zoom-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    @keyframes zoom-in {
+      from {
+        opacity: 0.4;
+        transform: scale(0.92);
+        border-radius: 5rem;
+      }
+    }
+
+    /* Visuel de l'accroche en léger parallaxe. */
+    .parallax {
+      animation: parallax linear both;
+      animation-timeline: view();
+      animation-range: cover 50% cover 100%;
+    }
+    @keyframes parallax {
+      to {
+        transform: translateY(-3rem) scale(0.96);
+      }
+    }
+
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      height: 3px;
+      transform-origin: left;
+      background: linear-gradient(90deg, var(--color-brand-600), var(--color-brand-200));
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes progress {
+      from {
+        transform: scaleX(0);
+      }
+    }
   }
 }

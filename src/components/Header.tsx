@@ -35,7 +35,7 @@ export async function Header({ user, unread = 0 }: { user: SessionUser | null; u
     )}
     <header className="top-0 z-40 px-3 pt-3 sm:px-4 lg:sticky">
       <RoleSync role={user?.role ?? null} simple={simple} />
-      <div className="border-line shadow-soft mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[2rem] border bg-white/95 px-4 py-2.5 backdrop-blur sm:px-5">
+      <div className="shadow-soft mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[2rem] border border-white/70 bg-white/55 px-4 py-2.5 backdrop-blur-2xl backdrop-saturate-150 sm:px-5">
         <Logo href={simple ? SIMPLE_HOME : undefined} />
 
         {links.length > 0 ? (

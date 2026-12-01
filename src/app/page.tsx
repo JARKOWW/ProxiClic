@@ -95,7 +95,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <>
       <Header user={user} />
-      <main id="contenu" className="flex-1 overflow-x-clip">
+      <main id="contenu" className="reveal-page flex-1 overflow-x-clip">
         {ok && (
           <div className="container-page pt-6">
             <Flash code={ok} />
@@ -103,13 +103,22 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         )}
         {/* Accroche */}
         <section className="container-page grid items-center gap-12 pt-12 pb-16 md:grid-cols-[11fr_9fr] md:pt-16 md:pb-20">
-          <div>
+          <div className="hero-in">
             <p className="eyebrow">
               <span aria-hidden="true">👋</span> L’informatique à domicile
             </p>
             <h1 className="mt-5 text-5xl font-extrabold sm:text-6xl">
-              Un <span className="marker">voisin</span> vient vous aider avec vos{' '}
-              <span className="text-brand-700">appareils</span>.
+              {/* Chaque mot est animé séparément ; le lecteur d'écran lit la phrase normalement. */}
+              {['Un', <span key="v" className="marker">voisin</span>, 'vient', 'vous', 'aider', 'avec', 'vos', <span key="a" className="text-brand-700">appareils</span>].map(
+                (word, i) => (
+                  <span key={i}>
+                    <span className="word" style={{ '--i': i } as React.CSSProperties}>
+                      {word}
+                    </span>
+                    {i < 7 ? ' ' : '.'}
+                  </span>
+                ),
+              )}
             </h1>
             <p className="text-ink-soft mt-6 max-w-xl text-xl">
               Proxi’Clic met en relation les habitants d’un même quartier : des jeunes à l’aise avec le numérique donnent
@@ -157,7 +166,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
 
           {/* Visuel : logo encadré et pastilles flottantes (données réelles) */}
-          <div className="relative mx-auto w-full max-w-md px-4 pt-4 pb-10 md:px-0">
+          <div className="parallax relative mx-auto w-full max-w-md px-4 pt-4 pb-10 md:px-0">
             <div aria-hidden="true" className="bg-brand-700 absolute inset-x-8 top-10 bottom-4 rotate-6 rounded-[3rem]" />
             <div aria-hidden="true" className="bg-brand-200 absolute -top-2 -right-2 h-24 w-24 rounded-full" />
             <Image
@@ -169,7 +178,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               className="shadow-soft relative w-full -rotate-2 rounded-[3rem] border-8 border-white"
             />
             {stats.completed > 0 && (
-              <p className="sticker absolute top-10 -left-2 -rotate-3 md:-left-10">
+              <p className="sticker float absolute top-10 -left-2 -rotate-3 md:-left-10">
                 <span aria-hidden="true" className="bg-ok-bg flex h-11 w-11 items-center justify-center rounded-full text-xl">
                   ✓
                 </span>
@@ -180,7 +189,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             )}
             {topHelper && (
-              <p className="sticker absolute right-0 bottom-0 rotate-2 md:-right-6">
+              <p className="sticker float-late absolute right-0 bottom-0 rotate-2 md:-right-6">
                 <span aria-hidden="true" className="bg-brand-100 flex h-11 w-11 items-center justify-center rounded-full text-xl">
                   {gradeFor(topHelper.stats.completed).icon}
                 </span>
@@ -234,7 +243,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {/* Étapes */}
         <section className="px-3 sm:px-4" aria-labelledby="etapes">
-          <div className="bg-brand-100 mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
+          <div className="bg-brand-100 zoom-in mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
             <div className="mx-auto max-w-5xl">
               <p className="eyebrow bg-white">En 3 étapes</p>
               <h2 id="etapes" className="section-title">
@@ -334,7 +343,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {/* Grades */}
         <section className="px-3 sm:px-4" aria-labelledby="grades">
-          <div className="bg-ink mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 text-white sm:px-10">
+          <div className="bg-ink zoom-in mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 text-white sm:px-10">
             <div className="mx-auto max-w-5xl">
               <p className="eyebrow">Progression</p>
               <h2 id="grades" className="section-title">
@@ -458,7 +467,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Demandes récentes */}
         {openRequests.length > 0 && (
           <section className="px-3 sm:px-4" aria-labelledby="recentes">
-            <div className="bg-brand-100 mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
+            <div className="bg-brand-100 zoom-in mx-auto max-w-6xl rounded-[2.5rem] px-4 py-16 sm:px-10">
               <div className="mx-auto max-w-5xl">
                 <p className="eyebrow bg-white">
                   <span aria-hidden="true" className="bg-brand-700 h-2.5 w-2.5 rounded-full" /> En direct
