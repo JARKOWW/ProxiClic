@@ -40,6 +40,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-view={user && usesSimpleView(user) ? 'simple' : undefined}
       className={`${atkinson.variable} ${bricolage.variable}`}>
       <body className="flex min-h-screen flex-col font-sans">
+        <div aria-hidden="true" className="aurora" />
+        <div aria-hidden="true" className="scroll-progress" />
         <a
           href="#contenu"
           className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
