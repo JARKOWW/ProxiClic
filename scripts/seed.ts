@@ -102,6 +102,9 @@ async function main() {
         birthDate: BIRTH_DATES[u.key],
         simpleView: simpleViewForAge(u.role, BIRTH_DATES[u.key]),
         termsAcceptedAt: new Date(),
+        // Comptes de démonstration : adresse considérée comme confirmée, connexion récente.
+        emailVerifiedAt: ago((60 - i * 4) * DAY),
+        lastLoginAt: new Date(),
         createdAt: ago((60 - i * 4) * DAY),
       })
       .returning({ id: users.id });

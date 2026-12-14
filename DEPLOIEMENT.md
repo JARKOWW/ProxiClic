@@ -65,6 +65,10 @@ La migration `0006_rotate_demo_passwords` remplace le mot de passe de tous les c
   `DATABASE_URL` de production.
 - Tant que des comptes `@example.fr` existent, un bandeau « Site de démonstration » s'affiche (les faux avis
   présentés comme réels sont interdits, Code de la consommation L121-4).
+- **Pour une présentation** : mettre `SEED_DEMO=1` et `SEED_PASSWORD=<mot de passe choisi>` dans Vercel, puis
+  redéployer. Si la base est vide, elle est remplie avec les données de démonstration (10 membres, demandes,
+  rendez-vous, avis avec photos, messages). Une base qui contient déjà des membres n'est jamais touchée.
+  Retirer `SEED_DEMO` avant l'ouverture.
 - **Avant l'ouverture au public : retirer les données de démonstration** avec
   `DATABASE_URL=<base de production> npm run db:remove-demo`. Seuls les comptes `@example.fr` sont supprimés,
   avec leurs demandes, avis et messages ; le bandeau « Site de démonstration » disparaît.
