@@ -44,7 +44,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       </aside>
 
       <section aria-labelledby="interlocuteur" className="min-w-0">
-        <div className="border-line shadow-soft overflow-hidden rounded-3xl border bg-white">
+        <div className="border-line overflow-hidden rounded-2xl border bg-white">
           {/* En-tête de la discussion */}
           <header className="border-line border-b">
             <div className="flex items-center gap-3 p-4 sm:gap-4 sm:px-6">

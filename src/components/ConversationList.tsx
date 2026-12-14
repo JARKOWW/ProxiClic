@@ -33,8 +33,8 @@ export function ConversationList({ conversations, currentUserId, activeId }: Pro
               <Link
                 href={`/messages/${conversation.id}`}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 rounded-3xl p-3 no-underline transition-colors ${
-                  active ? 'bg-brand-700 shadow-pop text-white' : unread ? 'bg-brand-100 hover:bg-brand-200' : 'hover:bg-brand-50'
+                className={`flex items-center gap-3 rounded-2xl p-3 no-underline transition-colors ${
+                  active ? 'bg-brand-700 text-white' : unread ? 'bg-brand-100 hover:bg-brand-200' : 'hover:bg-brand-50'
                 }`}
               >
                 <span className="relative">

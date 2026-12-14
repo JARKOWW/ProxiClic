@@ -35,7 +35,7 @@ export function AccountSections() {
         </p>
       </section>
 
-      <section className="border-line-strong mt-6 rounded-3xl border-2 border-dashed p-6" aria-labelledby="suppression">
+      <section className="border-line-strong mt-6 rounded-2xl border-2 border-dashed p-6" aria-labelledby="suppression">
         <h2 id="suppression" className="text-xl">
           Supprimer mon compte
         </h2>

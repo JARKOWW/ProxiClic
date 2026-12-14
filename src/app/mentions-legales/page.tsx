@@ -16,7 +16,7 @@ export default function LegalNoticePage() {
       <LegalSection id="editeur" title="Éditeur du site">
         <p>
           <strong>{info.editorName}</strong>
-          {info.editorStatus && <> — {info.editorStatus}</>}
+          {info.editorStatus && <>, {info.editorStatus}</>}
         </p>
         {info.editorAddress && <p>Adresse : {info.editorAddress}</p>}
         {info.editorRegistration && <p>Immatriculation : {info.editorRegistration}</p>}

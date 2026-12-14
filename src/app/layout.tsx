@@ -22,7 +22,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s — ${APP_NAME}` },
+  title: { default: `${APP_NAME} | ${APP_TAGLINE}`, template: `%s | ${APP_NAME}` },
   description:
     "Proxi'Clic met en relation des voisins : des jeunes à l'aise avec le numérique aident les seniors pour l'imprimante, le Wi-Fi, le smartphone et bien plus, directement à domicile.",
 };
@@ -40,8 +40,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       data-view={user && usesSimpleView(user) ? 'simple' : undefined}
       className={`${atkinson.variable} ${bricolage.variable}`}>
       <body className="flex min-h-screen flex-col font-sans">
-        <div aria-hidden="true" className="aurora" />
-        <div aria-hidden="true" className="scroll-progress" />
         <a
           href="#contenu"
           className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"

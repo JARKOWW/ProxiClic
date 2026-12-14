@@ -14,9 +14,7 @@ export default async function ConversationsPage() {
 
   return (
     <>
-      <p className="eyebrow">
-        <span aria-hidden="true">💬</span> Messagerie
-      </p>
+      <p className="eyebrow">Messagerie</p>
       <h1 className="page-title mt-4">Messages</h1>
       <p className="page-lead">
         {unreadTotal > 0
@@ -46,7 +44,7 @@ export default async function ConversationsPage() {
           </div>
 
           {/* Sur grand écran, la colonne de droite invite à ouvrir une conversation. */}
-          <div className="border-line-strong bg-brand-50 hidden min-h-[28rem] flex-col items-center justify-center rounded-3xl border-2 border-dashed p-10 text-center lg:flex">
+          <div className="border-line-strong bg-brand-50 hidden min-h-[28rem] flex-col items-center justify-center rounded-2xl border-2 border-dashed p-10 text-center lg:flex">
             <span aria-hidden="true" className="flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-sm">
               👈
             </span>

@@ -35,7 +35,7 @@ export async function Header({ user, unread = 0 }: { user: SessionUser | null; u
     )}
     <header className="top-0 z-40 px-3 pt-3 sm:px-4 lg:sticky">
       <RoleSync role={user?.role ?? null} simple={simple} />
-      <div className="shadow-soft mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[2rem] border border-white/70 bg-white/55 px-4 py-2.5 backdrop-blur-2xl backdrop-saturate-150 sm:px-5">
+      <div className="border-line mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border bg-white px-4 py-2.5 sm:px-5">
         <Logo href={simple ? SIMPLE_HOME : undefined} />
 
         {links.length > 0 ? (
@@ -88,7 +88,7 @@ export async function Header({ user, unread = 0 }: { user: SessionUser | null; u
 export function Footer() {
   return (
     <footer className="mt-20 px-3 pb-24 sm:px-4">
-      <div className="bg-brand-900 text-brand-100 mx-auto flex w-full max-w-5xl flex-col gap-4 rounded-[2rem] px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="bg-brand-900 text-brand-100 mx-auto flex w-full max-w-5xl flex-col gap-4 rounded-2xl px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <div className="flex items-center gap-3">
           <LogoMark size={44} />
           <p className="leading-tight">
@@ -97,7 +97,7 @@ export function Footer() {
           </p>
         </div>
         <div className="space-y-2 sm:text-right">
-          <p>L&apos;entraide numérique entre voisins, tout simplement.</p>
+          <p>L&apos;entraide numérique entre voisins.</p>
           <ul className="flex flex-wrap gap-x-5 gap-y-1 sm:justify-end">
             {[
               { href: '/mentions-legales', label: 'Mentions légales' },

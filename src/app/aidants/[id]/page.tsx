@@ -42,7 +42,7 @@ export default async function HelperProfilePage({ params }: Props) {
   const gallery = reviews.flatMap((review) =>
     review.photos.map((photo) => ({
       id: photo.id,
-      caption: `${review.booking.request.title} — avis de ${displayName(review.author)}`,
+      caption: `${review.booking.request.title}, avis de ${displayName(review.author)}`,
     })),
   );
 
@@ -59,7 +59,7 @@ export default async function HelperProfilePage({ params }: Props) {
             </p>
           )}
 
-          <section className="bg-brand-700 shadow-pop rounded-3xl p-6 text-white sm:p-8" aria-labelledby="aidant">
+          <section className="bg-brand-700 rounded-2xl p-6 text-white sm:p-8" aria-labelledby="aidant">
             <div className="flex flex-wrap items-center gap-5">
               <span
                 aria-hidden="true"
@@ -211,7 +211,7 @@ export default async function HelperProfilePage({ params }: Props) {
           </section>
 
           {!user && (
-            <section className="bg-brand-100 mt-8 rounded-3xl p-6 text-center sm:p-8">
+            <section className="bg-brand-100 mt-8 rounded-2xl p-6 text-center sm:p-8">
               <h2 className="text-2xl">Besoin d’un coup de main ?</h2>
               <p className="mx-auto mt-2 max-w-md">
                 Créez un compte gratuit, publiez votre demande et recevez des propositions d’aidants de votre quartier.

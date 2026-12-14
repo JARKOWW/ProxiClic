@@ -133,7 +133,7 @@ export function ReviewForm({ bookingId, helperName }: { bookingId: number; helpe
                   {value <= rating ? '★' : '☆'}
                 </span>
                 <span className="sr-only">
-                  {value} {value > 1 ? 'étoiles' : 'étoile'} sur 5 — {label}
+                  {value} {value > 1 ? 'étoiles' : 'étoile'} sur 5 : {label}
                 </span>
               </label>
             );

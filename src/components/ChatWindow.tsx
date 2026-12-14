@@ -239,7 +239,7 @@ export function ChatWindow({ conversationId, currentUserId, other, initialMessag
         <label htmlFor="message-body" className="sr-only">
           Votre message à {other.firstName}
         </label>
-        <div className="border-line-strong focus-within:border-brand-700 focus-within:ring-brand-100 flex items-end gap-2 rounded-[1.75rem] border-2 bg-white p-1.5 pl-5 transition-shadow focus-within:ring-4">
+        <div className="border-line-strong focus-within:border-brand-700 focus-within:ring-brand-100 flex items-end gap-2 rounded-2xl border-2 bg-white p-1.5 pl-5 transition-shadow focus-within:ring-4">
           <textarea
             id="message-body"
             ref={inputRef}

@@ -99,7 +99,7 @@ export default async function SimpleHomePage({ searchParams }: { searchParams: P
           </h2>
           <ul className="space-y-4">
             {confirmed.map((booking) => (
-              <li key={booking.id} className="bg-brand-700 shadow-pop rounded-3xl p-6 text-white">
+              <li key={booking.id} className="bg-brand-700 rounded-2xl p-6 text-white">
                 <p className="font-display text-3xl font-bold">{formatDay(booking.scheduledAt)}</p>
                 <p className="mt-1 text-xl">
                   à {hour(booking.scheduledAt)} · {formatDuration(booking.durationMin)}

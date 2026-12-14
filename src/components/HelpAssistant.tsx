@@ -76,7 +76,7 @@ export function HelpAssistant({ aiEnabled = false }: { aiEnabled?: boolean }) {
       <button
         type="button"
         onClick={open}
-        className="btn btn-primary fixed right-4 bottom-4 z-40 shadow-pop sm:right-6 sm:bottom-6"
+        className="btn btn-primary fixed right-4 bottom-4 z-40 sm:right-6 sm:bottom-6"
         aria-haspopup="dialog"
       >
         <span aria-hidden="true" className="text-xl leading-none">
@@ -88,7 +88,7 @@ export function HelpAssistant({ aiEnabled = false }: { aiEnabled?: boolean }) {
       <dialog
         ref={dialogRef}
         aria-labelledby="assistant-titre"
-        className="m-auto h-[min(90vh,44rem)] w-[min(100%-1.5rem,32rem)] rounded-3xl p-0 shadow-2xl sm:mr-6 sm:mb-6"
+        className="m-auto h-[min(90vh,44rem)] w-[min(100%-1.5rem,32rem)] rounded-2xl p-0 shadow-lg sm:mr-6 sm:mb-6"
       >
         <div className="flex h-full flex-col">
           <div className="border-line flex items-center justify-between gap-4 border-b px-5 py-4">

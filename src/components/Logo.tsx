@@ -33,7 +33,7 @@ export function LogoMark({ size = 48 }: { size?: number }) {
 
 export function Logo({ href = '/' }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-3 no-underline" aria-label={`${APP_NAME} — accueil`}>
+    <Link href={href} className="flex items-center gap-3 no-underline" aria-label={`${APP_NAME}, accueil`}>
       <LogoMark />
       <span className="flex flex-col leading-tight">
         <span className="text-brand-700 font-display text-2xl font-extrabold tracking-tight">{APP_NAME}</span>

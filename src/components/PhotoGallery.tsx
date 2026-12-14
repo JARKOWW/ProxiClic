@@ -93,7 +93,7 @@ export function PhotoGallery({ photos, label, size = 'sm' }: Props) {
               <img
                 key={shown.id}
                 src={src(shown.id)}
-                alt={`${label} — photo ${current + 1}`}
+                alt={`${label}, photo ${current + 1}`}
                 className="max-h-[70vh] w-auto max-w-full object-contain"
               />
             </div>
