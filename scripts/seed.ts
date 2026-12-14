@@ -28,6 +28,16 @@ function parisDay(offsetDays: number, time: string): Date {
 async function main() {
   const { db, client, schema } = await import('../src/db');
   const { users, requests, bookings, conversations, messages, reviews, reviewPhotos } = schema;
+  const { notLike } = await import('drizzle-orm');
+
+  // Garde-fou : le seed efface toute la base. Il refuse de tourner dès qu'un vrai membre est inscrit
+  // (adresse autre que @example.fr), pour ne jamais vider la base de production par erreur.
+  const realMember = await db.query.users.findFirst({ where: notLike(users.email, '%@example.fr'), columns: { id: true } });
+  if (realMember) {
+    console.error('✖ La base contient de vrais membres : le seed est refusé (il effacerait tout).');
+    client.close();
+    process.exit(1);
+  }
 
   // On repart d'une base vide (l'ordre respecte les clés étrangères).
   await db.delete(reviewPhotos);
@@ -92,6 +102,9 @@ async function main() {
         birthDate: BIRTH_DATES[u.key],
         simpleView: simpleViewForAge(u.role, BIRTH_DATES[u.key]),
         termsAcceptedAt: new Date(),
+        // Comptes de démonstration : adresse considérée comme confirmée, connexion récente.
+        emailVerifiedAt: ago((60 - i * 4) * DAY),
+        lastLoginAt: new Date(),
         createdAt: ago((60 - i * 4) * DAY),
       })
       .returning({ id: users.id });

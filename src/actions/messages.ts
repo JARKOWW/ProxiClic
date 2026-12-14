@@ -48,7 +48,7 @@ export async function sendMessage(conversationId: number, body: string): Promise
 export async function startConversation(requestId: number): Promise<void> {
   const user = await requireUser();
   const id = idSchema.safeParse(requestId);
-  if (!id.success || user.role !== 'helper') return;
+  if (!id.success || user.role !== 'helper' || !user.emailVerifiedAt) return;
 
   const request = await db.query.requests.findFirst({ where: eq(requests.id, id.data) });
   if (!request || request.status !== 'open') return;

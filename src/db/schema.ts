@@ -37,8 +37,37 @@ export const users = sqliteTable('users', {
   lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
   /** Date d'acceptation des CGU (preuve du consentement au contrat). */
   termsAcceptedAt: integer('terms_accepted_at', { mode: 'timestamp_ms' }),
+  /**
+   * Adresse e-mail confirmée par un lien reçu par e-mail. Tant qu'elle ne l'est pas, le compte ne peut ni
+   * publier de demande ni proposer de rendez-vous, et il est supprimé au bout de quelques jours (scripts/purge.ts).
+   */
+  emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
+  /** Compte bloqué par un administrateur : connexion refusée, profil et demandes masqués. */
+  blockedAt: integer('blocked_at', { mode: 'timestamp_ms' }),
   createdAt: createdAt(),
 });
+
+export const AUTH_TOKEN_PURPOSES = ['verify-email', 'reset-password'] as const;
+export type AuthTokenPurpose = (typeof AUTH_TOKEN_PURPOSES)[number];
+
+/**
+ * Jetons à usage unique envoyés par e-mail (confirmation d'adresse, mot de passe oublié).
+ * Seule l'empreinte SHA-256 du jeton est stockée : une fuite de la base ne permet pas de les réutiliser.
+ */
+export const authTokens = sqliteTable(
+  'auth_tokens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: AUTH_TOKEN_PURPOSES }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('auth_tokens_user_idx').on(t.userId)],
+);
 
 /**
  * Compteurs de la limitation des tentatives (connexion, inscription, messages, assistant).

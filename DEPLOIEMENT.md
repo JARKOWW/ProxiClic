@@ -16,6 +16,42 @@ Toutes sont décrites dans `.env.example`. En production, au minimum :
 | `LEGAL_EDITOR_NAME`, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_CONTACT_EMAIL` | à valider avec le responsable juridique |
 | `LEGAL_HOST` / `LEGAL_HOST_PHONE` | `vercel` ou `contabo`, et le téléphone de l'hébergeur relevé sur son site |
 | `GROQ_API_KEY` | facultatif ; activer **Zero Data Retention** dans les Data Controls du compte Groq |
+| `APP_URL` | adresse publique du site, sans `/` final (ex. `https://proxiclic.fr`) : liens des e-mails |
+| `BREVO_API_KEY`, `EMAIL_FROM` | envoi des e-mails (voir § 1 bis) |
+| `ADMIN_EMAILS` | adresses des administrateurs (page `/admin`), séparées par des virgules |
+| `CRON_SECRET` | `openssl rand -base64 32` : protège la purge quotidienne appelée par Vercel |
+
+Au démarrage, le serveur écrit dans ses journaux la liste des réglages manquants (`⚠ Réglages manquants`).
+Tant que les variables `LEGAL_*` ne sont pas remplies, les pages légales affichent « [à compléter] » : le site
+ne doit pas être ouvert au public dans cet état (LCEN, art. 6).
+
+## 1 bis. E-mails (Brevo)
+
+Les e-mails servent à confirmer l'adresse à l'inscription et à réinitialiser un mot de passe oublié.
+
+1. Créer un compte sur brevo.com (offre gratuite : 300 e-mails par jour).
+2. Dans **Expéditeurs, domaines et IP dédiées**, ajouter votre domaine et créer chez votre registrar les
+   enregistrements DNS demandés (DKIM, DMARC). Sans eux, les e-mails arrivent dans les indésirables.
+3. Créer une clé API (**SMTP et API** → **Clés API**) et la mettre dans `BREVO_API_KEY`.
+4. Mettre une adresse de ce domaine dans `EMAIL_FROM` (ex. `ne-pas-repondre@proxiclic.fr`).
+5. Accepter le DPA de Brevo (sous-traitant, RGPD art. 28). Brevo est déjà cité dans la politique de confidentialité.
+
+Sans ces réglages, le site fonctionne mais aucun e-mail ne part : les nouveaux membres ne peuvent pas confirmer
+leur adresse (donc ni publier ni proposer leur aide) et un mot de passe oublié ne peut pas être changé.
+
+## 1 ter. Administration et modération
+
+Mettre votre adresse dans `ADMIN_EMAILS`, puis vous inscrire avec cette adresse et la confirmer : un lien
+« Administration » apparaît dans le menu. La page `/admin` permet de rechercher un membre, de suspendre ou
+réactiver un compte, de supprimer un compte avec toutes ses données, de retirer un avis ou une demande.
+Chaque action est écrite dans les journaux du serveur (`[admin] …`). Un administrateur ne peut pas viser
+son propre compte ni celui d'un autre administrateur.
+
+## 1 quater. Purge automatique
+
+Sur Vercel, `vercel.json` déclare une tâche planifiée qui appelle `/api/cron/purge` chaque nuit ; Vercel envoie
+`CRON_SECRET` tout seul. Elle supprime les comptes inactifs depuis 3 ans, les comptes jamais confirmés après
+30 jours, les demandes annulées depuis 12 mois et les liens expirés. Sur le VPS, c'est le cron de la § 4.
 
 Changer `SESSION_SECRET` déconnecte tout le monde : à faire si l'ancienne valeur a pu fuiter.
 
@@ -29,13 +65,32 @@ La migration `0006_rotate_demo_passwords` remplace le mot de passe de tous les c
   `DATABASE_URL` de production.
 - Tant que des comptes `@example.fr` existent, un bandeau « Site de démonstration » s'affiche (les faux avis
   présentés comme réels sont interdits, Code de la consommation L121-4).
-- **Avant l'ouverture au public : partir d'une base vide** (ne pas lancer `db:seed` en production).
+- **Pour une présentation** : mettre `SEED_DEMO=1` et `SEED_PASSWORD=<mot de passe choisi>` dans Vercel, puis
+  redéployer. Si la base est vide, elle est remplie avec les données de démonstration (10 membres, demandes,
+  rendez-vous, avis avec photos, messages). Une base qui contient déjà des membres n'est jamais touchée.
+  Retirer `SEED_DEMO` avant l'ouverture.
+- **Avant l'ouverture au public : retirer les données de démonstration** avec
+  `DATABASE_URL=<base de production> npm run db:remove-demo`. Seuls les comptes `@example.fr` sont supprimés,
+  avec leurs demandes, avis et messages ; le bandeau « Site de démonstration » disparaît.
+- `db:seed` refuse désormais de tourner dès qu'un vrai membre est inscrit (il effacerait toute la base).
 
 ## 3. Vercel (prototype)
 
 - `vercel.json` fixe la région des fonctions à Paris (`cdg1`). Vérifier que la base de données est elle aussi
   dans l'Union européenne.
+- Sur Vercel, une base SQLite en fichier (`file:…`) ne garde pas les données. Il faut une base libSQL distante,
+  par exemple Turso, créée dans une région européenne :
+  `DATABASE_URL="libsql://<base>.turso.io?authToken=<jeton>"`. Activer ses sauvegardes automatiques.
 - Accepter le DPA de Vercel et le conserver (sous-traitant, RGPD art. 28).
+
+## 3 bis. Votre nom de domaine sur Vercel
+
+1. Vercel → projet → **Settings** → **Domains** → **Add**, saisir `votre-domaine.fr` puis `www.votre-domaine.fr`.
+2. Chez votre registrar, créer les enregistrements DNS indiqués par Vercel (en général un `A` vers l'adresse
+   donnée pour le domaine nu et un `CNAME` vers `cname.vercel-dns.com` pour `www`).
+3. Le certificat HTTPS est créé automatiquement. Choisir le domaine principal ; l'autre redirige vers lui.
+4. Mettre `APP_URL=https://votre-domaine.fr` dans les variables d'environnement, puis redéployer.
+5. Créer l'adresse `EMAIL_FROM` et l'adresse de contact `LEGAL_CONTACT_EMAIL` sur ce domaine.
 
 ## 4. VPS Contabo
 

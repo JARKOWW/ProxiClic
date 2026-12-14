@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { logout } from '@/actions/auth';
 import { setSimpleView } from '@/actions/profile';
-import { SIMPLE_HOME, usesSimpleView, type SessionUser } from '@/lib/auth';
+import { isAdmin, SIMPLE_HOME, usesSimpleView, type SessionUser } from '@/lib/auth';
 import { APP_NAME, APP_TAGLINE } from '@/lib/constants';
 import { hasDemoData } from '@/lib/stats';
 import { Logo, LogoMark } from './Logo';
 import { NavLink } from './NavLink';
 import { RoleSync } from './RoleSync';
+import { VerifyEmailBanner } from './VerifyEmailBanner';
 
 type NavItem = { href: string; label: string; badge?: number; live?: boolean };
 
@@ -25,6 +26,7 @@ export async function Header({ user, unread = 0 }: { user: SessionUser | null; u
         { href: '/messages', label: 'Messages', badge: unread, live: true },
         { href: '/profil', label: 'Mon profil' },
       ];
+  if (user && isAdmin(user)) links.push({ href: '/admin', label: 'Administration' });
 
   return (
     <>
@@ -33,6 +35,7 @@ export async function Header({ user, unread = 0 }: { user: SessionUser | null; u
         Site de démonstration : les membres, les avis et les chiffres affichés sont fictifs.
       </p>
     )}
+    {user && !user.emailVerifiedAt && <VerifyEmailBanner email={user.email} />}
     <header className="top-0 z-40 px-3 pt-3 sm:px-4 lg:sticky">
       <RoleSync role={user?.role ?? null} simple={simple} />
       <div className="shadow-soft mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[2rem] border border-white/70 bg-white/55 px-4 py-2.5 backdrop-blur-2xl backdrop-saturate-150 sm:px-5">

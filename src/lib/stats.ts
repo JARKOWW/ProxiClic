@@ -1,4 +1,4 @@
-import { and, count, countDistinct, desc, eq, isNotNull, like, sql } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, isNotNull, isNull, like, sql } from 'drizzle-orm';
 import { cache } from 'react';
 import { db } from '@/db';
 import { bookings, requests, reviews, users } from '@/db/schema';
@@ -42,7 +42,7 @@ export async function topHelpers(limit: number) {
   const [stats, helpers] = await Promise.all([
     allHelperStats(),
     db.query.users.findMany({
-      where: eq(users.role, 'helper'),
+      where: and(eq(users.role, 'helper'), isNull(users.blockedAt)),
       columns: { id: true, firstName: true, lastName: true, neighborhood: true, city: true, skills: true, bio: true },
     }),
   ]);
@@ -57,7 +57,8 @@ export async function topHelpers(limit: number) {
 /** Derniers avis accompagnés d'un commentaire. */
 export function latestReviews(limit: number) {
   return db.query.reviews.findMany({
-    where: isNotNull(reviews.comment),
+    // Les avis d'un aidant suspendu ne sont plus mis en avant.
+    where: and(isNotNull(reviews.comment), sql`${reviews.helperId} not in (select id from users where blocked_at is not null)`),
     with: {
       author: { columns: { firstName: true, lastName: true, neighborhood: true } },
       helper: { columns: { id: true, firstName: true, lastName: true } },
@@ -75,7 +76,7 @@ export function latestReviews(limit: number) {
  */
 export async function helperProfile(helperId: number) {
   const helper = await db.query.users.findFirst({
-    where: and(eq(users.id, helperId), eq(users.role, 'helper')),
+    where: and(eq(users.id, helperId), eq(users.role, 'helper'), isNull(users.blockedAt)),
     columns: { id: true, firstName: true, lastName: true, neighborhood: true, city: true, bio: true, skills: true, createdAt: true },
   });
   if (!helper) return null;

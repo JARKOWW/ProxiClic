@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { bookings, messages, requests } from '@/db/schema';
-import { afterAction, requireUser, SIMPLE_HOME, usesSimpleView } from '@/lib/auth';
+import { afterAction, requireUser, SIMPLE_HOME, UNVERIFIED_EMAIL_ERROR, usesSimpleView } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
 import { getOrCreateConversation } from '@/lib/conversations';
 import { formatDateTime, formatDuration, parisToDate } from '@/lib/format';
 import { bookingSchema, fieldErrors, formValues, idSchema, type FormState } from '@/lib/validation';
@@ -19,6 +20,7 @@ export async function createBooking(requestId: number, _prev: FormState, formDat
   if (user.role !== 'helper') {
     return { error: 'Seuls les aidants peuvent proposer un rendez-vous.', values };
   }
+  if (!user.emailVerifiedAt) return { error: UNVERIFIED_EMAIL_ERROR, values };
 
   const id = idSchema.safeParse(requestId);
   const parsed = bookingSchema.safeParse(values);
@@ -52,6 +54,9 @@ export async function createBooking(requestId: number, _prev: FormState, formDat
   });
   if (existing) {
     return { error: 'Vous avez déjà proposé un rendez-vous pour cette demande.', values };
+  }
+  if (!(await rateLimit(`booking:${user.id}`, 20, 86_400_000)).allowed) {
+    return { error: 'Vous avez envoyé beaucoup de propositions aujourd’hui. Réessayez demain.', values };
   }
 
   await db.insert(bookings).values({

@@ -245,3 +245,16 @@ export const replySchema = z.object({
 });
 
 export const idSchema = z.coerce.number().int().positive();
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1).max(100),
+    newPassword: password,
+    confirmPassword: z.string().optional(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+    error: 'Les deux mots de passe ne sont pas identiques.',
+  });
