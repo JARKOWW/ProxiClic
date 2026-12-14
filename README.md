@@ -38,6 +38,10 @@ Defined in `.env` (never committed; `.env.example` is the template).
 | --- | --- | --- |
 | `DATABASE_URL` | yes | libSQL URL. Local file by default: `file:./data/proxitech.db` (relative to the project root) |
 | `SESSION_SECRET` | yes | Key used to sign session cookies, 32 characters minimum. Generate one with `openssl rand -base64 48` |
+| `APP_URL` | in production | Public URL of the site, used in e-mail links |
+| `BREVO_API_KEY`, `EMAIL_FROM` | in production | Transactional e-mails (address confirmation, forgotten password). Without them, e-mails are printed to the terminal |
+| `ADMIN_EMAILS` | no | Comma-separated admin addresses (moderation page `/admin`) |
+| `CRON_SECRET` | on Vercel | Protects the daily purge route called by Vercel Cron |
 
 The app refuses to start a session if `SESSION_SECRET` is missing or too short.
 
@@ -52,6 +56,7 @@ The app refuses to start a session if `SESSION_SECRET` is missing or too short.
 | `npm run db:generate` | Generates a new migration after editing `src/db/schema.ts` |
 | `npm run db:studio` | Opens Drizzle Studio to browse the data |
 | `npm run db:purge` | Deletes data past its retention period (run daily in production) |
+| `npm run db:remove-demo` | Deletes the demo accounts (`@example.fr`) and everything attached to them, before opening to the public |
 | `npm run db:rotate-demo` | Gives the demo accounts a new random password (or `SEED_PASSWORD`) and signs them out |
 
 Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `npm run db:migrate`.

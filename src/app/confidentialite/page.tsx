@@ -110,6 +110,11 @@ export default function PrivacyPage() {
             {info.hostKey === 'contabo' && ' Les données sont stockées dans l’Union européenne.'}
           </li>
           <li>
+            <strong>Envoi des e-mails</strong> (confirmation de l’adresse, mot de passe oublié) : Brevo (Sendinblue SAS,
+            106 boulevard Haussmann, 75008 Paris). Seuls votre adresse e-mail, votre prénom et le contenu du message lui
+            sont transmis ; les données restent dans l’Union européenne.
+          </li>
+          <li>
             <strong>Assistant automatique (IA)</strong> : les questions posées à l’assistant « Une question ? » sont envoyées
             à Groq Inc. (États-Unis), qui génère la réponse. Les adresses e-mail, numéros de téléphone et longues suites de
             chiffres sont masqués avant l’envoi. Groq ne conserve pas les questions au-delà du traitement lorsque l’option
@@ -127,7 +132,12 @@ export default function PrivacyPage() {
             Compte inactif (aucune connexion pendant {RETENTION.inactiveAccountYears} ans) : supprimé automatiquement, avec
             toutes ses données.
           </li>
+          <li>
+            Compte dont l’adresse e-mail n’a jamais été confirmée : supprimé {RETENTION.unverifiedAccountDays} jours après
+            l’inscription.
+          </li>
           <li>Demandes annulées : supprimées {RETENTION.cancelledRequestMonths} mois après leur publication.</li>
+          <li>Liens envoyés par e-mail : valables 1 heure (mot de passe) ou 7 jours (confirmation), puis effacés.</li>
           <li>Compteurs de tentatives de connexion (adresse IP, e-mail) : effacés au plus tard une heure après la dernière tentative.</li>
           <li>Sauvegardes : écrasées en 30 jours au plus, ce qui efface aussi les comptes supprimés.</li>
         </ul>
@@ -160,7 +170,8 @@ export default function PrivacyPage() {
       <LegalSection id="securite" title="Sécurité">
         <p>
           Connexion chiffrée (HTTPS), mots de passe chiffrés avec bcrypt, limitation des tentatives de connexion,
-          déconnexion de tous les appareils lors d’un changement de mot de passe, accès de chaque membre limité à ses
+          déconnexion de tous les appareils lors d’un changement de mot de passe, session révoquée à la déconnexion,
+          métadonnées (dont la position GPS) retirées des photos, accès de chaque membre limité à ses
           propres conversations et rendez-vous, sauvegardes chiffrées.
         </p>
       </LegalSection>

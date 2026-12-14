@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { db } from '@/db';
 import { users, type User } from '@/db/schema';
@@ -21,9 +21,25 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const user = await db.query.users.findFirst({ where: eq(users.id, session.userId), columns: { passwordHash: false } });
   // Jeton émis avant un changement de mot de passe (ou une réinitialisation des sessions) : refusé.
   if (!user || user.sessionVersion !== session.version) return null;
+  // Compte suspendu par un administrateur : la session n'est plus reconnue.
+  if (user.blockedAt) return null;
   const { sessionVersion: _version, ...rest } = user;
   return rest;
 });
+
+/** Message affiché quand une action demande une adresse e-mail confirmée. */
+export const UNVERIFIED_EMAIL_ERROR =
+  'Confirmez d’abord votre adresse e-mail : ouvrez le lien que nous vous avons envoyé (vous pouvez le recevoir à nouveau depuis le bandeau en haut de la page).';
+
+/** Adresses e-mail des administrateurs (variable ADMIN_EMAILS, séparées par des virgules). */
+export function isAdmin(user: { email: string; emailVerifiedAt: Date | null } | null): boolean {
+  if (!user?.emailVerifiedAt) return false;
+  const admins = (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return admins.includes(user.email.toLowerCase());
+}
 
 /** À utiliser dans les pages et actions protégées : redirige vers la connexion si besoin. */
 export async function requireUser(): Promise<SessionUser> {
@@ -49,4 +65,11 @@ export const homeFor = (user: HomeUser) =>
 export function afterAction(user: HomeUser, path: string, ok?: string): string {
   if (usesSimpleView(user)) return ok ? `${SIMPLE_HOME}?ok=${ok}` : SIMPLE_HOME;
   return ok ? `${path}?ok=${ok}` : path;
+}
+
+/** Pages et actions réservées aux administrateurs : renvoie une page introuvable aux autres. */
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!isAdmin(user)) notFound();
+  return user;
 }

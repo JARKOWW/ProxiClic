@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { bookings, requests } from '@/db/schema';
-import { afterAction, requireUser } from '@/lib/auth';
+import { afterAction, requireUser, UNVERIFIED_EMAIL_ERROR } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
 import { CATEGORIES } from '@/lib/constants';
 import { excerpt } from '@/lib/format';
 import {
@@ -17,12 +18,21 @@ import {
   type FormState,
 } from '@/lib/validation';
 
+/** Adresse e-mail non confirmée, ou trop de demandes publiées en une journée (anti-spam). */
+async function publishBlocked(user: { id: number; emailVerifiedAt: Date | null }): Promise<string | null> {
+  if (!user.emailVerifiedAt) return UNVERIFIED_EMAIL_ERROR;
+  const limit = await rateLimit(`request:${user.id}`, 10, 86_400_000);
+  return limit.allowed ? null : 'Vous avez publié beaucoup de demandes aujourd’hui. Réessayez demain.';
+}
+
 export async function createRequest(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const values = formValues(formData);
   if (user.role !== 'client') {
     return { error: 'Seuls les demandeurs peuvent publier une demande.', values };
   }
+  const blocked = await publishBlocked(user);
+  if (blocked) return { error: blocked, values };
 
   const parsed = requestSchema.safeParse(values);
   if (!parsed.success) {
@@ -45,6 +55,8 @@ export async function createSimpleRequest(_prev: FormState, formData: FormData):
   if (user.role !== 'client') {
     return { error: 'Seuls les demandeurs peuvent publier une demande.', values };
   }
+  const blocked = await publishBlocked(user);
+  if (blocked) return { error: blocked, values };
 
   const parsed = simpleRequestSchema.safeParse(values);
   if (!parsed.success) {

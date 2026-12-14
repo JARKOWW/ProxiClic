@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { bookings, reviewPhotos, reviews } from '@/db/schema';
 import { requireUser } from '@/lib/auth';
+import { rateLimit } from '@/lib/rate-limit';
 import { readPhotos } from '@/lib/photos';
 import { fieldErrors, formValues, idSchema, replySchema, reviewSchema, type FormState } from '@/lib/validation';
 
@@ -20,6 +21,10 @@ export async function createReview(bookingId: number, _prev: FormState, formData
   if (!parsed.success) {
     const errors = fieldErrors(parsed.error);
     return { error: errors.rating?.[0] ?? 'Certains champs sont à corriger.', fieldErrors: errors, values };
+  }
+
+  if (!(await rateLimit(`review:${user.id}`, 10, 86_400_000)).allowed) {
+    return { error: 'Vous avez laissé beaucoup d’avis aujourd’hui. Réessayez demain.', values };
   }
 
   const uploaded = await readPhotos(formData);
@@ -65,6 +70,10 @@ export async function replyToReview(reviewId: number, _prev: FormState, formData
   if (!parsed.success) {
     const errors = fieldErrors(parsed.error);
     return { error: errors.reply?.[0] ?? 'Votre réponse est à corriger.', fieldErrors: errors, values };
+  }
+
+  if (!(await rateLimit(`reply:${user.id}`, 20, 86_400_000)).allowed) {
+    return { error: 'Vous avez publié beaucoup de réponses aujourd’hui. Réessayez demain.', values };
   }
 
   const updated = await db

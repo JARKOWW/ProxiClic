@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import { login, register } from '@/actions/auth';
+import { forgotPassword, login, register, resetPassword } from '@/actions/auth';
 import { ROLES, ROLE_LABELS, type Role } from '@/lib/constants';
 import { SubmitButton } from './SubmitButton';
 import { BirthDateField, Field, FieldErrors, Notice } from './ui';
@@ -35,6 +35,11 @@ export function LoginForm() {
         required
         errors={state?.fieldErrors?.password}
       />
+      <p>
+        <Link href="/mot-de-passe-oublie" className="link">
+          Mot de passe oublié ?
+        </Link>
+      </p>
       <SubmitButton className="btn btn-primary btn-lg w-full" pendingLabel="Connexion en cours…">
         Se connecter
       </SubmitButton>
@@ -177,6 +182,65 @@ export function RegisterForm({ defaultRole }: { defaultRole?: Role }) {
           Se connecter
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action] = useActionState(forgotPassword, undefined);
+  if (state?.success) return <Notice>{state.success}</Notice>;
+
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {state?.error && <Notice tone="error">{state.error}</Notice>}
+      <Field
+        label="Adresse e-mail"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        defaultValue={state?.values?.email}
+        errors={state?.fieldErrors?.email}
+      />
+      <SubmitButton className="btn btn-primary btn-lg w-full" pendingLabel="Envoi en cours…">
+        Recevoir un lien par e-mail
+      </SubmitButton>
+      <p className="text-center">
+        <Link href="/connexion" className="link">
+          Retour à la connexion
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action] = useActionState(resetPassword, undefined);
+
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {state?.error && <Notice tone="error">{state.error}</Notice>}
+      <input type="hidden" name="token" value={token} />
+      <Field
+        label="Nouveau mot de passe"
+        hint="Au moins 12 caractères, avec au moins une lettre et un chiffre."
+        name="newPassword"
+        type="password"
+        autoComplete="new-password"
+        required
+        errors={state?.fieldErrors?.newPassword}
+      />
+      <Field
+        label="Confirmez le nouveau mot de passe"
+        name="confirmPassword"
+        type="password"
+        autoComplete="new-password"
+        required
+        errors={state?.fieldErrors?.confirmPassword}
+      />
+      <SubmitButton className="btn btn-primary btn-lg w-full" pendingLabel="Enregistrement…">
+        Enregistrer mon nouveau mot de passe
+      </SubmitButton>
     </form>
   );
 }

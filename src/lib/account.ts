@@ -1,6 +1,6 @@
 import { eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { bookings, conversations, messages, rateLimits, requests, reviewPhotos, reviews, users } from '@/db/schema';
+import { authTokens, bookings, conversations, messages, rateLimits, requests, reviewPhotos, reviews, users } from '@/db/schema';
 
 /**
  * Supprime définitivement un compte et toutes les données qui s'y rattachent (RGPD art. 17) :
@@ -50,7 +50,19 @@ export async function deleteAccountData(userId: number, email: string): Promise<
     await tx.delete(messages).where(eq(messages.senderId, userId));
     if (bookingIds.length) await tx.delete(bookings).where(inArray(bookings.id, bookingIds));
     if (requestIds.length) await tx.delete(requests).where(inArray(requests.id, requestIds));
-    await tx.delete(rateLimits).where(sql`${rateLimits.key} like ${`%${email}%`}`);
+    // Compteurs de tentatives liés à l'adresse e-mail. Comparaison exacte des préfixes : un « _ » ou un « % »
+    // dans l'adresse ne doit pas toucher aux compteurs d'autres personnes.
+    const prefixes = [`login:${email}:`];
+    const exactKeys = [`login-account:${email}`, `forgot-account:${email}`];
+    await tx
+      .delete(rateLimits)
+      .where(
+        or(
+          inArray(rateLimits.key, exactKeys),
+          ...prefixes.map((prefix) => sql`substr(${rateLimits.key}, 1, ${prefix.length}) = ${prefix}`),
+        ),
+      );
+    await tx.delete(authTokens).where(eq(authTokens.userId, userId));
     await tx.delete(users).where(eq(users.id, userId));
   });
 }

@@ -52,7 +52,7 @@ export function legalInfo() {
     host,
     hostKey,
     /** Date de la dernière mise à jour des documents légaux. */
-    updatedAt: '27 novembre 2026',
+    updatedAt: '14 décembre 2026',
   };
 }
 
@@ -66,5 +66,7 @@ export function reportHref(subject: string): string | null {
 /** Durées de conservation, reprises dans la politique de confidentialité et appliquées par scripts/purge.ts. */
 export const RETENTION = {
   inactiveAccountYears: 3,
+  /** Compte dont l'adresse e-mail n'a jamais été confirmée. */
+  unverifiedAccountDays: 30,
   cancelledRequestMonths: 12,
 };

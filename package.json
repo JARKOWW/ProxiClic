@@ -16,14 +16,15 @@
     "db:studio": "drizzle-kit studio",
     "setup": "npm run db:migrate && npm run db:seed",
     "db:purge": "tsx scripts/purge.ts",
+    "db:remove-demo": "tsx scripts/remove-demo.ts",
     "db:rotate-demo": "tsx scripts/rotate-demo-passwords.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
-    "jose": "^6.2.17",
-    "next": "^16.4.6",
+    "jose": "^6.3.1",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
