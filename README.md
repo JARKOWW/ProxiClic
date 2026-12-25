@@ -73,14 +73,14 @@ Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `n
 
 **Accounts and profiles**
 - Registration and login, with two roles chosen at sign-up: *demandeur* (needs help) or *aidant* (offers help).
-- Profile with neighbourhood, city, postcode, optional phone number, introduction and (for helpers) skills.
-- Privacy by default: other members only see a first name, the initial of the surname and the neighbourhood. The phone number is shown only to the other party of a confirmed appointment.
+- Profile with postcode, city (chosen from the official list of French municipalities), neighbourhood, optional phone number, introduction and (for helpers) skills.
+- Privacy by default: other members only see a first name, the initial of the surname and the neighbourhood. The phone number is shown only to the other party of a confirmed appointment, and the client's address only to the helper of that appointment.
 
 **Requests and booking**
 - A client publishes a request (category, title, description, availability).
-- Helpers browse the open requests of their city — their own neighbourhood first — and can filter by category.
+- Helpers browse the open requests of their city — their own neighbourhood first — and can filter by category. Cities are matched by INSEE code (`src/lib/communes.ts`), not by the spelling of their name.
 - A helper proposes an appointment through the booking dialog: day picker (next 14 days), time slots, duration and an optional note.
-- The client accepts one proposal (the others are declined automatically) or declines it. Either party can cancel a confirmed appointment, which reopens the request. Once the appointment time has passed, either party can mark it as done.
+- The client accepts one proposal (the others are declined automatically) or declines it. Accepting asks for the address of the visit, which the helper sees in *Rendez-vous* until the appointment is done or cancelled, and at most 7 days after its date. Either party can cancel a confirmed appointment, which reopens the request. Once the appointment time has passed, either party can mark it as done.
 
 **Messaging**
 - One conversation per helper and request, opened by a proposal or by "Envoyer un message".
@@ -114,10 +114,12 @@ src/
     (auth)/               connexion, inscription
     (app)/                signed-in area: demandes, mes-demandes, rendez-vous, messages, profil
     api/conversations/    JSON endpoint polled by the chat window
+    api/communes/         cities of a postcode, for the sign-up and profile forms
     api/photos/           serves review photos from the database
     aidants/[id]/         public helper profile with all reviews
     page.tsx              public landing page
   components/             UI components (forms, booking dialog, chat window, header…)
+  data/                   official list of French municipalities (Etalab, MIT), rebuilt with scripts/build-communes.ts
   db/                     Drizzle schema and database client
   lib/                    auth, session, validation schemas, formatting, constants, rate limiting
 ```
@@ -146,7 +148,8 @@ See `DEPLOIEMENT.md` (French) for the production checklist: Vercel, Contabo VPS,
 
 ### Known limits
 
-- There is no e-mail verification or password-reset-by-e-mail flow (no e-mail service yet).
+- E-mail verification and password reset need a Brevo account (`BREVO_API_KEY`, `EMAIL_FROM`). Without it no e-mail is sent, so new members cannot publish or offer help, and a forgotten password cannot be changed.
+- A helper's age and city are declared, not verified.
 
 ## Accessibility
 

@@ -41,7 +41,7 @@ export async function createRequest(_prev: FormState, formData: FormData): Promi
 
   const [created] = await db
     .insert(requests)
-    .values({ ...parsed.data, clientId: user.id, neighborhood: user.neighborhood, city: user.city })
+    .values({ ...parsed.data, clientId: user.id, neighborhood: user.neighborhood, city: user.city, cityCode: user.cityCode })
     .returning({ id: requests.id });
 
   revalidatePath('/', 'layout');
@@ -73,6 +73,7 @@ export async function createSimpleRequest(_prev: FormState, formData: FormData):
     clientId: user.id,
     neighborhood: user.neighborhood,
     city: user.city,
+    cityCode: user.cityCode,
   });
 
   revalidatePath('/', 'layout');

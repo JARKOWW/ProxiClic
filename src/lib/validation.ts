@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ADDRESS_MAX_LENGTH } from './address';
 import { ageFrom, HELPER_MIN_AGE, MAX_AGE, MIN_AGE, simpleViewForAge } from './age';
 import { CATEGORY_KEYS, DURATIONS, REVIEW_TAG_KEYS, ROLES } from './constants';
 
@@ -74,9 +75,9 @@ export const password = z
   .regex(/[A-Za-zÀ-ÿ]/, 'Le mot de passe doit contenir au moins une lettre.')
   .regex(/\d/, 'Le mot de passe doit contenir au moins un chiffre.');
 
+/** La ville est vérifiée à part, avec le code postal, dans la liste officielle des communes (lib/communes.ts). */
 const location = {
   neighborhood: requiredText('Le quartier', 2, 80),
-  city: requiredText('La ville', 2, 80),
   postalCode: z
     .string({ error: 'Le code postal est obligatoire.' })
     .trim()
@@ -180,9 +181,16 @@ export const loginSchema = z.object({
   password: z.string({ error: 'Le mot de passe est obligatoire.' }).min(1, 'Le mot de passe est obligatoire.').max(72),
 });
 
+/** Adresse où l'aidant est attendu, demandée quand on accepte un rendez-vous. */
+export const acceptBookingSchema = z.object({ address: requiredText('L’adresse', 5, ADDRESS_MAX_LENGTH) });
+
+/** Hors d'une acceptation, on peut aussi effacer son adresse. */
+export const addressSchema = z.object({ address: optionalText('L’adresse', ADDRESS_MAX_LENGTH) });
+
 export const profileSchema = z.object({
   ...identity,
   ...location,
+  ...addressSchema.shape,
   phone: z
     .string()
     .trim()

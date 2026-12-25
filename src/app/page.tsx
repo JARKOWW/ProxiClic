@@ -38,12 +38,12 @@ const FAQ = [
   {
     question: 'Qui sont les aidants ?',
     answer:
-      'Des habitants de votre ville : lycéens, étudiants, jeunes actifs… Chacun a un profil avec son quartier, ses compétences, son grade et les avis laissés par les voisins qu’il a déjà aidés.',
+      'Des adultes qui habitent votre ville : étudiants, jeunes actifs… Chacun a un profil avec son quartier, ses compétences, son grade et les avis laissés par les voisins qu’il a déjà aidés.',
   },
   {
     question: 'Mes informations personnelles sont-elles protégées ?',
     answer:
-      'Oui. Les autres membres ne voient que votre prénom, l’initiale de votre nom et votre quartier. Votre numéro de téléphone n’est communiqué qu’à la personne avec qui un rendez-vous est confirmé, et votre adresse n’est jamais affichée.',
+      'Oui. Les autres membres ne voient que votre prénom, l’initiale de votre nom et votre quartier. Votre adresse et votre numéro de téléphone ne sont communiqués qu’à la personne avec qui un rendez-vous est confirmé.',
   },
   {
     question: 'Comment choisir entre plusieurs propositions ?',

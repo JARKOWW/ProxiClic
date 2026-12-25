@@ -16,7 +16,14 @@ export const users = sqliteTable('users', {
   lastName: text('last_name').notNull(),
   neighborhood: text('neighborhood').notNull(),
   city: text('city').notNull(),
+  /** Code INSEE de la commune (voir lib/communes.ts) : c'est lui qui rapproche demandeurs et aidants, pas le nom. */
+  cityCode: text('city_code'),
   postalCode: text('postal_code').notNull(),
+  /**
+   * Demandeurs uniquement : numéro et rue, demandés au moment d'accepter un rendez-vous.
+   * Montrée au seul aidant concerné, tant que le rendez-vous est confirmé (voir lib/address.ts).
+   */
+  address: text('address'),
   phone: text('phone'),
   bio: text('bio'),
   skills: text('skills'),
@@ -92,6 +99,7 @@ export const requests = sqliteTable(
     availability: text('availability'),
     neighborhood: text('neighborhood').notNull(),
     city: text('city').notNull(),
+    cityCode: text('city_code'),
     status: text('status', { enum: REQUEST_STATUSES }).notNull().default('open'),
     createdAt: createdAt(),
   },

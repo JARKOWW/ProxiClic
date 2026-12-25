@@ -2,14 +2,16 @@
 
 import { useActionState } from 'react';
 import { updateProfile } from '@/actions/profile';
+import { ADDRESS_MAX_LENGTH } from '@/lib/address';
 import type { SessionUser } from '@/lib/auth';
+import { LocationFields } from './LocationFields';
 import { SubmitButton } from './SubmitButton';
 import { BirthDateField, Field, Notice } from './ui';
 
-export function ProfileForm({ user }: { user: SessionUser }) {
+export function ProfileForm({ user, cities }: { user: SessionUser; cities: string[] }) {
   const [state, action] = useActionState(updateProfile, undefined);
   const errors = state?.fieldErrors ?? {};
-  const value = (key: 'firstName' | 'lastName' | 'neighborhood' | 'city' | 'postalCode' | 'phone' | 'bio' | 'skills') =>
+  const value = (key: 'firstName' | 'lastName' | 'neighborhood' | 'city' | 'postalCode' | 'address' | 'phone' | 'bio' | 'skills') =>
     state?.values?.[key] ?? user[key] ?? '';
 
   return (
@@ -46,21 +48,23 @@ export function ProfileForm({ user }: { user: SessionUser }) {
       />
 
       <fieldset className="space-y-5">
-        <legend className="text-xl font-bold">Votre quartier</legend>
+        <legend className="text-xl font-bold">Où habitez-vous ?</legend>
+        <LocationFields postalCode={value('postalCode')} city={value('city')} cities={cities} errors={errors} />
         <Field label="Quartier" name="neighborhood" required defaultValue={value('neighborhood')} errors={errors.neighborhood} />
-        <div className="grid gap-5 sm:grid-cols-[1fr_12rem]">
-          <Field label="Ville" name="city" autoComplete="address-level2" required defaultValue={value('city')} errors={errors.city} />
+        {user.role === 'client' && (
           <Field
-            label="Code postal"
-            name="postalCode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={5}
-            required
-            defaultValue={value('postalCode')}
-            errors={errors.postalCode}
+            label="Adresse"
+            name="address"
+            multiline
+            rows={2}
+            optional
+            maxLength={ADDRESS_MAX_LENGTH}
+            autoComplete="street-address"
+            hint="Numéro et rue, puis l’étage ou l’interphone. Montrée uniquement à l’aidant dont vous avez accepté le rendez-vous."
+            defaultValue={value('address')}
+            errors={errors.address}
           />
-        </div>
+        )}
       </fieldset>
 
       <Field

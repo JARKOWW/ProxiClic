@@ -1,3 +1,5 @@
+import { normalize } from './text';
+
 /**
  * Base de connaissances de l'assistant d'aide.
  * - Sans clé d'IA, l'assistant répond en choisissant la fiche la plus proche de la question.
@@ -29,7 +31,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     suggested: true,
     keywords: ['proposition', 'propose', 'accepter', 'accepte', 'choisir', 'creneau', 'date', 'venir', 'refuser', 'refuse'],
     answer:
-      'La proposition s’affiche sur votre page, dans le cadre blanc « Un voisin propose de venir », avec le jour, l’heure et la note de l’aidant. Appuyez sur « Accepter » si cela vous convient : le rendez-vous est confirmé et les autres propositions pour la même demande sont refusées. Sinon, appuyez sur « Refuser ». Vous pouvez aussi lui écrire avant de décider.',
+      'La proposition s’affiche sur votre page, dans le cadre blanc « Un voisin propose de venir », avec le jour, l’heure et la note de l’aidant. Si cela vous convient, appuyez sur « Accepter », indiquez votre adresse, puis « Confirmer le rendez-vous » : les autres propositions pour la même demande sont refusées. Sinon, appuyez sur « Refuser ». Vous pouvez aussi lui écrire avant de décider.',
   },
   {
     id: 'rendez-vous',
@@ -37,6 +39,13 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     keywords: ['rendez vous', 'rdv', 'quand', 'heure', 'jour', 'visite', 'prevu', 'confirme'],
     answer:
       'Votre rendez-vous confirmé apparaît tout en haut de votre page, dans le grand cadre rouge : le jour, l’heure et le nom de l’aidant. Un bouton permet de l’appeler directement s’il a donné son numéro.',
+  },
+  {
+    id: 'adresse',
+    question: 'Comment donner mon adresse à l’aidant ?',
+    keywords: ['adresse', 'mon adresse', 'donner mon adresse', 'changer mon adresse', 'rue', 'etage', 'interphone', 'chez moi', 'habite', 'domicile'],
+    answer:
+      'Votre adresse (numéro et rue) vous est demandée quand vous acceptez un rendez-vous. Elle est montrée uniquement à l’aidant que vous avez choisi. Pour la corriger, appuyez sur « Votre adresse » dans le cadre du rendez-vous. Inutile de l’écrire dans les messages.',
   },
   {
     id: 'appeler',
@@ -101,14 +110,14 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     question: 'Qui sont les aidants ?',
     keywords: ['aidant', 'aidants', 'qui sont', 'jeune', 'etudiant', 'benevole', 'profil', 'grade'],
     answer:
-      'Ce sont des habitants de votre ville à l’aise avec le numérique : lycéens, étudiants, jeunes actifs… Sur leur profil, vous voyez leur quartier, leurs compétences, leur grade (qui augmente avec le nombre de visites) et les avis laissés par les voisins.',
+      'Ce sont des habitants de votre ville à l’aise avec le numérique : étudiants, jeunes actifs… Il faut avoir au moins 18 ans pour s’inscrire comme aidant. Sur leur profil, vous voyez leur quartier, leurs compétences, leur grade (qui augmente avec le nombre de visites) et les avis laissés par les voisins.',
   },
   {
     id: 'donnees',
     question: 'Qui voit mes informations ?',
-    keywords: ['donnees', 'information', 'informations', 'adresse', 'prive', 'confidentiel', 'vie privee', 'naissance', 'age', 'nom'],
+    keywords: ['donnees', 'information', 'informations', 'qui voit', 'visible', 'prive', 'confidentiel', 'vie privee', 'naissance', 'age', 'nom'],
     answer:
-      'Les autres membres voient seulement votre prénom, l’initiale de votre nom et votre quartier. Votre numéro de téléphone n’est donné qu’à l’aidant dont vous avez accepté le rendez-vous. Votre adresse et votre date de naissance ne sont jamais affichées.',
+      'Les autres membres voient seulement votre prénom, l’initiale de votre nom et votre quartier. Votre adresse et votre numéro de téléphone ne sont donnés qu’à l’aidant dont vous avez accepté le rendez-vous. Votre date de naissance n’est jamais affichée.',
   },
   {
     id: 'affichage',
@@ -129,14 +138,14 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     question: 'J’ai oublié mon mot de passe',
     keywords: ['mot de passe', 'oublie', 'connecter', 'connexion', 'identifiant', 'perdu', 'bloque'],
     answer:
-      'Il n’est pas encore possible de changer un mot de passe oublié directement sur le site. Vérifiez d’abord l’adresse e-mail saisie et les majuscules. Après plusieurs essais ratés, la connexion est bloquée 15 minutes : patientez puis réessayez.',
+      'Sur la page « Se connecter », appuyez sur « Mot de passe oublié ? » et indiquez votre adresse e-mail. Vous recevez un lien, valable 1 heure, pour choisir un nouveau mot de passe. Rien reçu ? Regardez dans les courriers indésirables. Après plusieurs essais ratés, la connexion est bloquée 15 minutes : patientez puis réessayez.',
   },
   {
     id: 'compte',
     question: 'Comment créer un compte ?',
     keywords: ['inscrire', 'inscription', 'creer', 'compte', 'commencer', 'rejoindre'],
     answer:
-      'Appuyez sur « Créer un compte » en haut de la page. Choisissez « J’ai besoin d’aide », puis indiquez votre nom, votre e-mail, un mot de passe, votre date de naissance et votre quartier. Un proche peut vous aider à le faire.',
+      'Appuyez sur « Créer un compte » en haut de la page. Choisissez « J’ai besoin d’aide », puis indiquez votre nom, votre e-mail, un mot de passe, votre date de naissance, votre code postal et votre quartier. Un proche peut vous aider à le faire.',
   },
   {
     id: 'preparer',
@@ -165,18 +174,6 @@ export const SUGGESTED_QUESTIONS = KNOWLEDGE.filter((entry) => entry.suggested).
   id: entry.id,
   question: entry.question,
 }));
-
-/** Minuscules, sans accents ni ponctuation. */
-export function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[’']/g, ' ')
-    .replace(/[^a-z0-9 ]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 /** Fiche la plus proche d'une question, ou null si rien ne correspond vraiment. */
 export function findAnswer(question: string): KnowledgeEntry | null {

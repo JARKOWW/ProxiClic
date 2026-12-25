@@ -10,7 +10,7 @@ const MESSAGES: Record<string, string> = {
   publiee: 'Votre demande est publiée. Les aidants de votre quartier peuvent maintenant vous répondre.',
   annulee: 'Votre demande a été annulée.',
   proposition: 'Votre proposition a été envoyée. Vous serez prévenu dès qu’elle sera acceptée.',
-  confirme: 'Le rendez-vous est confirmé. Vous pouvez échanger par messages pour préparer la visite.',
+  confirme: 'Le rendez-vous est confirmé et l’aidant a votre adresse. Vous pouvez échanger par messages pour préparer la visite.',
   annule: 'Le rendez-vous a été annulé.',
   termine: 'Merci ! L’intervention est marquée comme effectuée.',
   refuse: 'Vous avez refusé cette proposition.',

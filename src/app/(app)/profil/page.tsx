@@ -4,6 +4,7 @@ import { AccountSections } from '@/components/AccountSections';
 import { ProfileForm } from '@/components/ProfileForm';
 import { formatRating, Stars } from '@/components/ui';
 import { requireUser } from '@/lib/auth';
+import { communesFor } from '@/lib/communes';
 import { ROLE_NAMES } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import { gradeFor, nextGrade } from '@/lib/grades';
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: 'Mon profil' };
 
 export default async function ProfilePage() {
   const user = await requireUser();
+  const cities = (await communesFor(user.postalCode)).map((commune) => commune.name);
   const stats = user.role === 'helper' ? await helperStats(user.id) : null;
   const grade = stats ? gradeFor(stats.completed) : null;
   const next = stats ? nextGrade(stats.completed) : null;
@@ -74,7 +76,7 @@ export default async function ProfilePage() {
       )}
 
       <div className="card mt-6">
-        <ProfileForm user={user} />
+        <ProfileForm user={user} cities={cities} />
       </div>
 
       <AccountSections />

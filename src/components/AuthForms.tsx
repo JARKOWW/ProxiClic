@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { forgotPassword, login, register, resetPassword } from '@/actions/auth';
 import { ROLES, ROLE_LABELS, type Role } from '@/lib/constants';
+import { LocationFields } from './LocationFields';
 import { SubmitButton } from './SubmitButton';
 import { BirthDateField, Field, FieldErrors, Notice } from './ui';
 
@@ -75,7 +76,7 @@ export function RegisterForm({ defaultRole }: { defaultRole?: Role }) {
                 type="radio"
                 name="role"
                 value={option}
-                checked={role === option}
+                defaultChecked={(values.role ?? defaultRole) === option}
                 onChange={() => setRole(option)}
                 required
                 className="accent-brand-700 mt-1 h-6 w-6 shrink-0"
@@ -119,8 +120,9 @@ export function RegisterForm({ defaultRole }: { defaultRole?: Role }) {
       <fieldset className="space-y-5">
         <legend className="text-xl font-bold">Où habitez-vous ?</legend>
         <p className="text-ink-soft -mt-3">
-          Seuls votre quartier et votre ville sont visibles des autres membres, jamais votre adresse.
+          Les autres membres voient seulement votre quartier et votre ville. Votre adresse exacte n’est pas demandée ici.
         </p>
+        <LocationFields postalCode={values.postalCode} city={values.city} errors={errors} />
         <Field
           label="Quartier"
           name="neighborhood"
@@ -129,19 +131,6 @@ export function RegisterForm({ defaultRole }: { defaultRole?: Role }) {
           defaultValue={values.neighborhood}
           errors={errors.neighborhood}
         />
-        <div className="grid gap-5 sm:grid-cols-[1fr_12rem]">
-          <Field label="Ville" name="city" autoComplete="address-level2" required defaultValue={values.city} errors={errors.city} />
-          <Field
-            label="Code postal"
-            name="postalCode"
-            inputMode="numeric"
-            autoComplete="postal-code"
-            maxLength={5}
-            required
-            defaultValue={values.postalCode}
-            errors={errors.postalCode}
-          />
-        </div>
       </fieldset>
 
       <div>
