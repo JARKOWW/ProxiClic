@@ -1,0 +1,8 @@
+# Fichiers générés ou écrits à la main avec leur propre mise en page : on n'y touche pas.
+drizzle/
+src/data/
+public/
+data/
+package-lock.json
+next-env.d.ts
+*.md

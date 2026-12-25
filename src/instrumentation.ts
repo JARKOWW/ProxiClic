@@ -1,9 +1,6 @@
 import { legalInfo } from '@/lib/legal';
 
-/**
- * Au démarrage du serveur de production : signale dans les journaux les réglages manquants.
- * Le site démarre quand même, mais une page légale incomplète ou des e-mails non envoyés se voient tout de suite.
- */
+/** Réglages attendus en production, et à quoi ils servent. */
 const REQUIRED = {
   SESSION_SECRET: 'clé de signature des sessions',
   DATABASE_URL: 'adresse de la base de données',
@@ -18,14 +15,17 @@ const REQUIRED = {
   LEGAL_TURSO_DPA: 'politique de confidentialité : contrat de données de Turso (offre payante)',
 } as const;
 
+/** Lancé une fois au démarrage du serveur : écrit dans les journaux les réglages oubliés. Ne bloque rien. */
 export function register() {
   if (process.env.NODE_ENV !== 'production') return;
+
   const onTurso = legalInfo().tursoLocation !== null;
-  const missing = Object.entries(REQUIRED).filter(
-    ([name]) => !process.env[name]?.trim() && (name !== 'LEGAL_TURSO_DPA' || onTurso),
-  );
+  const missing = Object.entries(REQUIRED).filter(([name]) => {
+    if (name === 'LEGAL_TURSO_DPA' && !onTurso) return false;
+    return !process.env[name]?.trim();
+  });
   if (missing.length === 0) return;
-  console.warn(
-    `⚠ Réglages manquants (voir DEPLOIEMENT.md) :\n${missing.map(([name, use]) => `  - ${name} : ${use}`).join('\n')}`,
-  );
+
+  const list = missing.map(([name, use]) => `  - ${name} : ${use}`).join('\n');
+  console.warn(`⚠ Réglages manquants (voir DEPLOIEMENT.md) :\n${list}`);
 }

@@ -1,87 +1,103 @@
 'use server';
+// Entrer et sortir du site : inscription, connexion, déconnexion, mot de passe oublié.
 
 import { eq, sql } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { users } from '@/db/schema';
+import { getCurrentUser } from '@/lib/auth';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/lib/auth-emails';
-import { getCurrentUser, hashPassword, homeFor, verifyPassword } from '@/lib/auth';
 import { findCommune } from '@/lib/communes';
+import { fieldErrors, FIX_FIELDS, formValues, tooManyTries, type FormState } from '@/lib/form';
+import { clientIp } from '@/lib/http';
 import { legalInfo } from '@/lib/legal';
-import { clientIp, rateLimit, resetRateLimit } from '@/lib/rate-limit';
+import { homeFor } from '@/lib/navigation';
+import { hashPassword, verifyPassword } from '@/lib/password';
+import { rateLimit, resetRateLimit } from '@/lib/rate-limit';
 import { createSession, destroySession, readSession } from '@/lib/session';
 import { consumeAuthToken } from '@/lib/tokens';
 import {
-  fieldErrors,
-  fieldErrorsWithBirthDate,
+  accountErrors,
   forgotPasswordSchema,
-  formValues,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
-  type FormState,
 } from '@/lib/validation';
 
-// Hash factice : permet de garder un temps de réponse constant quand l'e-mail est inconnu.
-const DUMMY_HASH = '$2b$12$CwTycUXWue0Thq9StjUM0uJ8rG0pV0YvX4rU0mJ3p3mF0kT1x9yWm';
+// ─── Inscription ───
 
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
+  // `values` repart vers le formulaire : jamais le mot de passe dedans.
   const { password: _password, ...values } = formValues(formData);
+
+  // 1. Vérifie les champs et la ville.
   const parsed = registerSchema.safeParse(formValues(formData));
   const place = await findCommune(values);
-  if (!parsed.success || 'errors' in place) {
-    return {
-      error: 'Certains champs sont à corriger.',
-      fieldErrors: {
-        ...('errors' in place ? place.errors : {}),
-        ...(parsed.success ? {} : fieldErrorsWithBirthDate(parsed.error, values)),
-      },
-      values,
-    };
+  if (!parsed.success || !place.commune) {
+    return { error: FIX_FIELDS, fieldErrors: accountErrors(parsed, place, values), values };
   }
 
-  const limit = await rateLimit(`register:${await clientIp()}`, 10, 60 * 60_000);
-  if (!limit.allowed) {
-    return { error: `Trop de tentatives. Veuillez réessayer dans ${limit.retryAfterMin} minutes.`, values };
-  }
+  const limit = await rateLimit('register', await clientIp());
+  if (!limit.allowed) return { error: tooManyTries(limit.retryAfterMin), values };
 
-  const { password, ...data } = { ...parsed.data, city: place.commune.name, cityCode: place.commune.code };
+  // 2. E-mail déjà pris ?
+  const { password, ...data } = parsed.data;
   const existing = await db.query.users.findFirst({ where: eq(users.email, data.email), columns: { id: true } });
   if (existing) {
     return {
-      error: 'Certains champs sont à corriger.',
+      error: FIX_FIELDS,
       fieldErrors: { email: ['Un compte existe déjà avec cette adresse e-mail. Essayez de vous connecter.'] },
       values,
     };
   }
 
+  // 3. Crée le compte.
   const now = new Date();
   const [created] = await db
     .insert(users)
-    .values({ ...data, passwordHash: await hashPassword(password), termsAcceptedAt: now, lastLoginAt: now })
+    .values({
+      ...data,
+      city: place.commune.name,
+      cityCode: place.commune.code,
+      passwordHash: await hashPassword(password),
+      termsAcceptedAt: now,
+      lastLoginAt: now,
+    })
     .returning({ id: users.id, sessionVersion: users.sessionVersion });
 
+  // 4. Envoie l'e-mail de confirmation et connecte.
   await sendVerificationEmail({ id: created.id, email: data.email, firstName: data.firstName });
   await createSession(created.id, created.sessionVersion);
   redirect(`${homeFor(data)}?ok=bienvenue`);
 }
 
+/** Bouton « Renvoyer l'e-mail » du bandeau de confirmation. */
+export async function resendVerification(): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user || user.emailVerifiedAt) return undefined;
+
+  if (!(await rateLimit('verify-resend', user.id)).allowed) {
+    return { error: 'Vous avez déjà demandé plusieurs e-mails. Réessayez dans une heure.' };
+  }
+  await sendVerificationEmail(user);
+  return { success: `Un nouvel e-mail a été envoyé à ${user.email}.` };
+}
+
+// ─── Connexion et déconnexion ───
+
+/** Faux mot de passe chiffré. E-mail inconnu → on compare quand même : même durée, l'attaquant n'apprend rien. */
+const DUMMY_HASH = '$2b$12$CwTycUXWue0Thq9StjUM0uJ8rG0pV0YvX4rU0mJ3p3mF0kT1x9yWm';
+
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const { password: _password, ...values } = formValues(formData);
   const parsed = loginSchema.safeParse(formValues(formData));
-  if (!parsed.success) {
-    return { error: 'Certains champs sont à corriger.', fieldErrors: fieldErrors(parsed.error), values };
-  }
-
+  if (!parsed.success) return { error: FIX_FIELDS, fieldErrors: fieldErrors(parsed.error), values };
   const { email, password } = parsed.data;
-  // Deux compteurs : 5 essais par adresse e-mail et par IP, et 20 par adresse e-mail toutes IP confondues
-  // (contre une attaque répartie sur plusieurs adresses IP).
-  const limitKey = `login:${email}:${await clientIp()}`;
-  const [perIp, perAccount] = await Promise.all([
-    rateLimit(limitKey, 5, 15 * 60_000),
-    rateLimit(`login-account:${email}`, 20, 60 * 60_000),
-  ]);
-  const blocked = !perIp.allowed ? perIp : !perAccount.allowed ? perAccount : null;
+
+  // 1. Trop d'essais ? On compte par e-mail + IP, et par e-mail seul (attaque depuis plusieurs IP).
+  const emailAndIp = `${email}:${await clientIp()}`;
+  const limits = await Promise.all([rateLimit('login', emailAndIp), rateLimit('login-account', email)]);
+  const blocked = limits.find((limit) => !limit.allowed);
   if (blocked) {
     return {
       error: `Trop de tentatives de connexion. Veuillez réessayer dans ${blocked.retryAfterMin} minutes.`,
@@ -89,28 +105,26 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     };
   }
 
+  // 2. Bon mot de passe ? Même message dans les deux cas : on ne dit pas quels e-mails sont inscrits.
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !valid) {
-    // Message volontairement identique dans les deux cas, pour ne pas révéler quels e-mails sont inscrits.
-    return { error: 'Adresse e-mail ou mot de passe incorrect.', values };
-  }
+  if (!user || !valid) return { error: 'Adresse e-mail ou mot de passe incorrect.', values };
 
+  // 3. Compte suspendu ?
   if (user.blockedAt) {
     const { contactEmail, contactConfigured } = legalInfo();
-    return {
-      error: `Ce compte a été suspendu.${contactConfigured ? ` Pour toute question, écrivez à ${contactEmail}.` : ''}`,
-      values,
-    };
+    const contact = contactConfigured ? ` Pour toute question, écrivez à ${contactEmail}.` : '';
+    return { error: `Ce compte a été suspendu.${contact}`, values };
   }
 
-  await resetRateLimit(limitKey);
+  // 4. Connecte.
+  await resetRateLimit('login', emailAndIp);
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await createSession(user.id, user.sessionVersion);
   redirect(homeFor(user));
 }
 
-/** Déconnexion : le jeton de session est aussi révoqué côté serveur (utile sur un ordinateur partagé). */
+/** Déconnecte tous les appareils (utile sur un ordinateur partagé). */
 export async function logout(): Promise<void> {
   const session = await readSession();
   if (session) {
@@ -123,23 +137,17 @@ export async function logout(): Promise<void> {
   redirect('/');
 }
 
-/**
- * Mot de passe oublié : envoie un lien de réinitialisation. La réponse est la même que l'adresse soit
- * inscrite ou non, pour ne pas révéler qui a un compte.
- */
+// ─── Mot de passe oublié ───
+
+/** Étape 1 : envoie le lien. Même réponse si l'e-mail est inconnu : on ne dit pas qui est inscrit. */
 export async function forgotPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = formValues(formData);
   const parsed = forgotPasswordSchema.safeParse(values);
-  if (!parsed.success) {
-    return { error: 'Certains champs sont à corriger.', fieldErrors: fieldErrors(parsed.error), values };
-  }
-
+  if (!parsed.success) return { error: FIX_FIELDS, fieldErrors: fieldErrors(parsed.error), values };
   const { email } = parsed.data;
-  const [perIp, perEmail] = await Promise.all([
-    rateLimit(`forgot:${await clientIp()}`, 10, 60 * 60_000),
-    rateLimit(`forgot-account:${email}`, 3, 60 * 60_000),
-  ]);
-  const blocked = !perIp.allowed ? perIp : !perEmail.allowed ? perEmail : null;
+
+  const limits = await Promise.all([rateLimit('forgot', await clientIp()), rateLimit('forgot-account', email)]);
+  const blocked = limits.find((limit) => !limit.allowed);
   if (blocked) {
     return { error: `Trop de demandes. Veuillez réessayer dans ${blocked.retryAfterMin} minutes.`, values };
   }
@@ -156,48 +164,43 @@ export async function forgotPassword(_prev: FormState, formData: FormData): Prom
   };
 }
 
-/** Nouveau mot de passe choisi depuis le lien reçu par e-mail. */
+/** Étape 2 : la personne a ouvert le lien et choisit son nouveau mot de passe. */
 export async function resetPassword(_prev: FormState, formData: FormData): Promise<FormState> {
-  const input = {
+  const parsed = resetPasswordSchema.safeParse({
     token: formData.get('token') ?? '',
     newPassword: formData.get('newPassword') ?? '',
     confirmPassword: formData.get('confirmPassword') ?? '',
-  };
-  const parsed = resetPasswordSchema.safeParse(input);
-  if (!parsed.success) return { error: 'Certains champs sont à corriger.', fieldErrors: fieldErrors(parsed.error) };
+  });
+  if (!parsed.success) return { error: FIX_FIELDS, fieldErrors: fieldErrors(parsed.error) };
 
-  if (!(await rateLimit(`reset:${await clientIp()}`, 10, 60 * 60_000)).allowed) {
+  if (!(await rateLimit('reset', await clientIp())).allowed) {
     return { error: 'Trop de tentatives. Veuillez réessayer plus tard.' };
   }
 
   const userId = await consumeAuthToken(parsed.data.token, 'reset-password');
   if (!userId) redirect('/mot-de-passe-oublie?ok=lien-invalide');
 
-  // Le lien prouve l'accès à la boîte e-mail : l'adresse est confirmée au passage.
-  // Toutes les sessions ouvertes sont fermées.
   const [updated] = await db
     .update(users)
     .set({
       passwordHash: await hashPassword(parsed.data.newPassword),
+      // Déconnecte tous les appareils.
       sessionVersion: sql`${users.sessionVersion} + 1`,
+      // Le lien reçu prouve que l'e-mail est à elle : on le confirme au passage.
       emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${Date.now()})`,
     })
     .where(eq(users.id, userId))
-    .returning({ id: users.id, sessionVersion: users.sessionVersion, email: users.email, blockedAt: users.blockedAt, role: users.role, simpleView: users.simpleView });
+    .returning({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      simpleView: users.simpleView,
+      sessionVersion: users.sessionVersion,
+      blockedAt: users.blockedAt,
+    });
   if (!updated || updated.blockedAt) redirect('/connexion');
 
-  await resetRateLimit(`login-account:${updated.email}`);
+  await resetRateLimit('login-account', updated.email);
   await createSession(updated.id, updated.sessionVersion);
   redirect(`${homeFor(updated)}?ok=mot-de-passe-change`);
-}
-
-/** Renvoie l'e-mail de confirmation de l'adresse. */
-export async function resendVerification(): Promise<FormState> {
-  const user = await getCurrentUser();
-  if (!user || user.emailVerifiedAt) return undefined;
-  if (!(await rateLimit(`verify-resend:${user.id}`, 3, 60 * 60_000)).allowed) {
-    return { error: 'Vous avez déjà demandé plusieurs e-mails. Réessayez dans une heure.' };
-  }
-  await sendVerificationEmail(user);
-  return { success: `Un nouvel e-mail a été envoyé à ${user.email}.` };
 }

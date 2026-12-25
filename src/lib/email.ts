@@ -1,28 +1,17 @@
+// Envoi des e-mails par Brevo (service français). Réglages : BREVO_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME.
+// Sans clé : rien ne part. En local, l'e-mail s'affiche dans le terminal.
 import { APP_NAME } from './constants';
-
-/**
- * Envoi des e-mails du site (confirmation d'adresse, mot de passe oublié) par l'API de Brevo,
- * service français hébergé dans l'Union européenne.
- *
- * Variables : BREVO_API_KEY, EMAIL_FROM (adresse d'expédition validée chez Brevo), EMAIL_FROM_NAME (facultatif).
- * Sans clé, l'e-mail n'est pas envoyé : son contenu est écrit dans les journaux du serveur (pratique en local).
- */
 
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 
-export type Email = { to: string; subject: string; text: string };
+type Email = { to: string; subject: string; text: string };
 
-export const emailConfigured = () => !!process.env.BREVO_API_KEY?.trim() && !!process.env.EMAIL_FROM?.trim();
-
+/** Envoie un e-mail. Renvoie false si ça rate (l'erreur est dans les journaux, le site continue). */
 export async function sendEmail({ to, subject, text }: Email): Promise<boolean> {
   const apiKey = process.env.BREVO_API_KEY?.trim();
   const from = process.env.EMAIL_FROM?.trim();
   if (!apiKey || !from) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error(`E-mail non envoyé (BREVO_API_KEY ou EMAIL_FROM manquant) : « ${subject} »`);
-    } else {
-      console.info(`\n--- E-mail (non envoyé, BREVO_API_KEY absent) ---\nÀ : ${to}\nObjet : ${subject}\n\n${text}\n---\n`);
-    }
+    logUnsent({ to, subject, text });
     return false;
   }
 
@@ -35,7 +24,7 @@ export async function sendEmail({ to, subject, text }: Email): Promise<boolean> 
         to: [{ email: to }],
         subject,
         textContent: text,
-        // Pas de suivi des ouvertures ni des clics : rien à déclarer de plus dans la politique de confidentialité.
+        // Étiquette visible dans Brevo, rien de plus : ni suivi d'ouverture, ni suivi de clic.
         headers: { 'X-Mailin-Tag': 'transactionnel' },
       }),
       signal: AbortSignal.timeout(10_000),
@@ -48,5 +37,16 @@ export async function sendEmail({ to, subject, text }: Email): Promise<boolean> 
   } catch (error) {
     console.error('E-mail : Brevo injoignable', error);
     return false;
+  }
+}
+
+/** Pas de clé Brevo. En production : jamais le contenu dans les journaux (il contient un lien secret). */
+function logUnsent({ to, subject, text }: Email) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`E-mail non envoyé (BREVO_API_KEY ou EMAIL_FROM manquant) : « ${subject} »`);
+  } else {
+    console.info(
+      `\n--- E-mail (non envoyé, BREVO_API_KEY absent) ---\nÀ : ${to}\nObjet : ${subject}\n\n${text}\n---\n`,
+    );
   }
 }

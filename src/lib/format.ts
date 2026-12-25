@@ -1,63 +1,65 @@
-import { DURATIONS, DURATION_LABELS } from './constants';
+// Mise en forme pour l'affichage : dates, durées, noms, notes, téléphone.
+import { DURATION_LABELS, DURATIONS } from './constants';
 
-/** Tous les horaires sont saisis et affichés à l'heure de Paris, quel que soit le serveur. */
+// ─── Dates (toujours à l'heure de Paris, même si le serveur est ailleurs) ───
+
 export const TIME_ZONE = 'Europe/Paris';
 const LOCALE = 'fr-FR';
 
-const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: TIME_ZONE,
+type AnyDate = Date | string | number;
+
+const formatter = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, ...options });
+  return (date: AnyDate) => format.format(new Date(date));
+};
+
+/** « jeudi 12 novembre à 14:00 » */
+export const formatDateTime = formatter({
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   hour: '2-digit',
   minute: '2-digit',
 });
-const dateFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
-const dayFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' });
-const timeFmt = new Intl.DateTimeFormat(LOCALE, { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' });
-const shortFmt = new Intl.DateTimeFormat(LOCALE, {
-  timeZone: TIME_ZONE,
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-const relativeFmt = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
 
-/** « jeudi 12 novembre à 14:00 » */
-export const formatDateTime = (d: Date | string | number) => dateTimeFmt.format(new Date(d));
 /** « 12 novembre 2026 » */
-export const formatDate = (d: Date | string | number) => dateFmt.format(new Date(d));
-/** « Jeudi 12 novembre » (première lettre en majuscule) */
-export function formatDay(d: Date | string | number): string {
-  const text = dayFmt.format(new Date(d));
+export const formatDate = formatter({ day: 'numeric', month: 'long', year: 'numeric' });
+
+/** « 14:00 » */
+export const formatTime = formatter({ hour: '2-digit', minute: '2-digit' });
+
+/** « 14 h 00 » */
+export const formatHour = (date: AnyDate) => formatTime(date).replace(':', ' h ');
+
+/** « 12 nov., 14:00 » */
+export const formatShort = formatter({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const weekdayAndDay = formatter({ weekday: 'long', day: 'numeric', month: 'long' });
+
+/** « Jeudi 12 novembre » */
+export function formatDay(date: AnyDate): string {
+  const text = weekdayAndDay(date);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
-/** « 14:00 » */
-export const formatTime = (d: Date | string | number) => timeFmt.format(new Date(d));
-/** « 12 nov., 14:00 » */
-export const formatShort = (d: Date | string | number) => shortFmt.format(new Date(d));
 
-/** « il y a 2 jours », « hier », « il y a 3 heures » */
-export function formatRelative(d: Date, now = new Date()): string {
-  const seconds = Math.round((d.getTime() - now.getTime()) / 1000);
-  const abs = Math.abs(seconds);
-  if (abs < 60) return "à l'instant";
-  if (abs < 3600) return relativeFmt.format(Math.round(seconds / 60), 'minute');
-  if (abs < 86400) return relativeFmt.format(Math.round(seconds / 3600), 'hour');
-  if (abs < 86400 * 30) return relativeFmt.format(Math.round(seconds / 86400), 'day');
-  return `le ${formatDate(d)}`;
+const relative = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
+
+/** « il y a 3 heures », « hier », « il y a 2 jours ». Plus de 30 jours : la date. */
+export function formatRelative(date: Date): string {
+  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+  const elapsed = Math.abs(seconds);
+  if (elapsed < 60) return "à l'instant";
+  if (elapsed < 3600) return relative.format(Math.round(seconds / 60), 'minute');
+  if (elapsed < 86_400) return relative.format(Math.round(seconds / 3600), 'hour');
+  if (elapsed < 30 * 86_400) return relative.format(Math.round(seconds / 86_400), 'day');
+  return `le ${formatDate(date)}`;
 }
 
-export function formatDuration(minutes: number): string {
-  return (DURATIONS as readonly number[]).includes(minutes)
-    ? DURATION_LABELS[minutes as (typeof DURATIONS)[number]]
-    : `${minutes} minutes`;
-}
-
-/** Convertit une date (AAAA-MM-JJ) et une heure (HH:MM) exprimées à l'heure de Paris en instant UTC. */
+/** Date (AAAA-MM-JJ) + heure (HH:MM) de Paris → instant exact. Gère l'heure d'été et l'heure d'hiver. */
 export function parisToDate(date: string, time: string): Date {
+  // 1. On fait comme si c'était l'heure UTC.
   const asUtc = new Date(`${date}T${time}:00Z`);
+  // 2. On regarde quelle heure il est à Paris à ce moment-là.
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: TIME_ZONE,
     hourCycle: 'h23',
@@ -68,16 +70,40 @@ export function parisToDate(date: string, time: string): Date {
     minute: '2-digit',
     second: '2-digit',
   }).formatToParts(asUtc);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)!.value);
-  const local = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
-  return new Date(asUtc.getTime() - (local - asUtc.getTime()));
+  const get = (type: string) => Number(parts.find((part) => part.type === type)!.value);
+  const inParis = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+  // 3. On retire le décalage.
+  return new Date(asUtc.getTime() - (inParis - asUtc.getTime()));
 }
 
-/** « Monique D. » — on n'affiche jamais le nom complet aux autres membres. */
+// ─── Durées et nombres ───
+
+/** 90 → « 1 h 30 » */
+export function formatDuration(minutes: number): string {
+  return (DURATIONS as readonly number[]).includes(minutes)
+    ? DURATION_LABELS[minutes as (typeof DURATIONS)[number]]
+    : `${minutes} minutes`;
+}
+
+const oneDecimal = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** 4.75 → « 4,8 » */
+export const formatRating = (value: number) => oneDecimal.format(value);
+
+/** Singulier ou pluriel, sans le nombre : pluralize(2, 'voisin', 'voisins') → « voisins » */
+export const pluralize = (count: number, one: string, many: string) => (count > 1 ? many : one);
+
+// ─── Textes ───
+
+/** « Monique D. » : jamais le nom complet devant les autres membres. */
 export function displayName(user: { firstName: string; lastName: string }): string {
   return `${user.firstName} ${user.lastName.charAt(0).toUpperCase()}.`;
 }
 
+/** Coupe un texte trop long et ajoute « … ». */
 export function excerpt(text: string, max = 160): string {
   return text.length <= max ? text : `${text.slice(0, max).trimEnd()}…`;
 }
+
+/** « 06 12 34 56 78 » → lien « tel:0612345678 » */
+export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;

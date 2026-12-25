@@ -1,41 +1,36 @@
-import { asc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChatWindow } from '@/components/ChatWindow';
-import { Avatar, ConversationList } from '@/components/ConversationList';
-import { db } from '@/db';
-import { messages } from '@/db/schema';
+import { Avatar } from '@/components/messages/Avatar';
+import { ChatWindow } from '@/components/messages/ChatWindow';
+import { ConversationList } from '@/components/messages/ConversationList';
 import { requireUser } from '@/lib/auth';
 import { ROLE_NAMES } from '@/lib/constants';
-import { findConversationFor, listConversations, markConversationRead } from '@/lib/conversations';
+import { findConversationFor, listConversations, listMessages, markConversationRead } from '@/lib/conversations';
 import { displayName } from '@/lib/format';
 import { idSchema } from '@/lib/validation';
 
 export const metadata: Metadata = { title: 'Conversation' };
 
+/** Une conversation ouverte. Sur ordinateur, la liste reste affichée à gauche. */
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
 
+  // Pas participant → « page introuvable ».
   const conversation = await findConversationFor(id.data, user.id);
   if (!conversation) notFound();
-
-  const rows = await db
-    .select({ id: messages.id, senderId: messages.senderId, body: messages.body, createdAt: messages.createdAt })
-    .from(messages)
-    .where(eq(messages.conversationId, conversation.id))
-    .orderBy(asc(messages.id));
-  await markConversationRead(conversation.id, user.id);
-  // Chargée après le marquage, pour que la liste n'affiche plus cette conversation comme non lue.
-  const conversations = await listConversations(user.id);
-
   const other = conversation.clientId === user.id ? conversation.helper : conversation.client;
+
+  // Dans cet ordre : on marque comme lu AVANT de charger la liste, sinon elle afficherait encore « non lu ».
+  const messages = await listMessages(conversation.id);
+  await markConversationRead(conversation.id, user.id);
+  const conversations = await listConversations(user.id);
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      {/* Liste des conversations : visible uniquement sur grand écran */}
+      {/* Liste, sur grand écran seulement */}
       <aside className="hidden min-w-0 self-start lg:block">
         <h2 className="font-display mb-3 px-2 text-2xl">Messages</h2>
         <div className="card p-2 sm:p-2">
@@ -45,26 +40,27 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
 
       <section aria-labelledby="interlocuteur" className="min-w-0">
         <div className="border-line shadow-soft overflow-hidden rounded-3xl border bg-white">
-          {/* En-tête de la discussion */}
           <header className="border-line border-b">
+            {/* Avec qui */}
             <div className="flex items-center gap-3 p-4 sm:gap-4 sm:px-6">
-            <Link
-              href="/messages"
-              className="btn btn-quiet min-h-12 px-4 lg:hidden"
-              aria-label="Retour à la liste des conversations"
-            >
-              <span aria-hidden="true">←</span>
-            </Link>
-            <Avatar user={other} />
-            <div className="min-w-0 flex-1">
-              <h1 id="interlocuteur" className="truncate text-2xl">
-                {displayName(other)}
-              </h1>
-              <p className="text-ink-soft">
-                {ROLE_NAMES[other.role]} · {other.neighborhood}, {other.city}
-              </p>
+              <Link
+                href="/messages"
+                className="btn btn-quiet min-h-12 px-4 lg:hidden"
+                aria-label="Retour à la liste des conversations"
+              >
+                <span aria-hidden="true">←</span>
+              </Link>
+              <Avatar user={other} />
+              <div className="min-w-0 flex-1">
+                <h1 id="interlocuteur" className="truncate text-2xl">
+                  {displayName(other)}
+                </h1>
+                <p className="text-ink-soft">
+                  {ROLE_NAMES[other.role]} · {other.neighborhood}, {other.city}
+                </p>
+              </div>
             </div>
-            </div>
+            {/* À propos de quelle demande */}
             <Link
               href={`/demandes/${conversation.requestId}`}
               className="bg-brand-100 text-brand-900 hover:bg-brand-200 flex min-h-12 items-center gap-3 px-4 py-2 no-underline transition-colors sm:px-6"
@@ -85,7 +81,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             conversationId={conversation.id}
             currentUserId={user.id}
             other={{ id: other.id, firstName: other.firstName }}
-            initialMessages={rows.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
+            initialMessages={messages}
           />
         </div>
 

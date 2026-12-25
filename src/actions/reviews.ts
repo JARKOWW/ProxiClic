@@ -1,44 +1,44 @@
 'use server';
+// Avis : le demandeur note, l'aidant répond.
 
 import { and, eq, isNull } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { bookings, reviewPhotos, reviews } from '@/db/schema';
 import { requireUser } from '@/lib/auth';
-import { rateLimit } from '@/lib/rate-limit';
+import { fieldErrors, FIX_FIELDS, formValues, type FormState } from '@/lib/form';
 import { readPhotos } from '@/lib/photos';
-import { fieldErrors, formValues, idSchema, replySchema, reviewSchema, type FormState } from '@/lib/validation';
+import { rateLimit } from '@/lib/rate-limit';
+import { refreshPages } from '@/lib/refresh';
+import { idSchema, replySchema, reviewSchema } from '@/lib/validation';
 
-/** Le demandeur note l'aidant une fois l'intervention effectuée (un seul avis par rendez-vous). */
+/** Le demandeur note l'aidant après la visite. Un seul avis par rendez-vous. */
 export async function createReview(bookingId: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const tags = formData.getAll('tags').filter((value): value is string => typeof value === 'string');
   const values = { ...formValues(formData), tags: tags.join(',') };
+
+  // 1. Le formulaire et les photos sont-ils bons ?
   const id = idSchema.safeParse(bookingId);
   if (!id.success) return { error: 'Ce rendez-vous est introuvable.', values };
-
   const parsed = reviewSchema.safeParse({ ...values, tags });
   if (!parsed.success) {
     const errors = fieldErrors(parsed.error);
-    return { error: errors.rating?.[0] ?? 'Certains champs sont à corriger.', fieldErrors: errors, values };
+    return { error: errors.rating?.[0] ?? FIX_FIELDS, fieldErrors: errors, values };
   }
-
-  if (!(await rateLimit(`review:${user.id}`, 10, 86_400_000)).allowed) {
+  if (!(await rateLimit('review', user.id)).allowed) {
     return { error: 'Vous avez laissé beaucoup d’avis aujourd’hui. Réessayez demain.', values };
   }
-
   const uploaded = await readPhotos(formData);
   if ('error' in uploaded) return { error: uploaded.error, values };
 
+  // 2. Est-ce SON rendez-vous, et la visite a-t-elle eu lieu ?
   const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id.data), with: { request: true } });
-  if (!booking || booking.request.clientId !== user.id) {
-    return { error: 'Ce rendez-vous est introuvable.', values };
-  }
+  if (!booking || booking.request.clientId !== user.id) return { error: 'Ce rendez-vous est introuvable.', values };
   if (booking.status !== 'completed') {
     return { error: 'Vous pourrez laisser un avis une fois l’intervention effectuée.', values };
   }
 
-  // L'avis et ses photos sont enregistrés ensemble, ou pas du tout.
+  // 3. Enregistre l'avis et ses photos ensemble, ou rien.
   const created = await db.transaction(async (tx) => {
     const [review] = await tx
       .insert(reviews)
@@ -51,15 +51,13 @@ export async function createReview(bookingId: number, _prev: FormState, formData
     }
     return true;
   });
-  if (!created) {
-    return { error: 'Vous avez déjà laissé un avis pour ce rendez-vous.', values };
-  }
+  if (!created) return { error: 'Vous avez déjà laissé un avis pour ce rendez-vous.', values };
 
-  revalidatePath('/', 'layout');
+  refreshPages();
   return { success: 'Merci pour votre avis !' };
 }
 
-/** L'aidant répond une fois, publiquement, à un avis reçu. */
+/** L'aidant répond à un avis reçu. Une seule fois, visible par tous. */
 export async function replyToReview(reviewId: number, _prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const values = formValues(formData);
@@ -71,20 +69,18 @@ export async function replyToReview(reviewId: number, _prev: FormState, formData
     const errors = fieldErrors(parsed.error);
     return { error: errors.reply?.[0] ?? 'Votre réponse est à corriger.', fieldErrors: errors, values };
   }
-
-  if (!(await rateLimit(`reply:${user.id}`, 20, 86_400_000)).allowed) {
+  if (!(await rateLimit('reply', user.id)).allowed) {
     return { error: 'Vous avez publié beaucoup de réponses aujourd’hui. Réessayez demain.', values };
   }
 
+  // Seulement un avis sur LUI, et pas encore de réponse.
   const updated = await db
     .update(reviews)
     .set({ reply: parsed.data.reply, repliedAt: new Date() })
     .where(and(eq(reviews.id, id.data), eq(reviews.helperId, user.id), isNull(reviews.reply)))
     .returning({ id: reviews.id });
-  if (updated.length === 0) {
-    return { error: 'Cet avis est introuvable ou vous y avez déjà répondu.', values };
-  }
+  if (updated.length === 0) return { error: 'Cet avis est introuvable ou vous y avez déjà répondu.', values };
 
-  revalidatePath('/', 'layout');
+  refreshPages();
   return { success: 'Votre réponse est publiée.' };
 }

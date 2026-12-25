@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 /**
- * Content-Security-Policy avec un nonce aléatoire par requête (voir la doc Next.js « Content Security Policy »).
- * Next.js ajoute automatiquement ce nonce à ses propres scripts. Les styles en ligne restent autorisés
- * (attributs `style` utilisés pour les barres de notes), ce qui est sans risque pour l'exécution de code.
+ * Passe avant chaque page. Pose la règle de sécurité CSP : seuls NOS scripts ont le droit de tourner.
+ * Un code secret (nonce) change à chaque visite ; Next.js le met tout seul sur ses scripts.
+ * Brancher un service extérieur (carte, statistiques…) = l'autoriser ici, sinon il est bloqué.
  */
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
@@ -11,6 +11,7 @@ export function proxy(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
+    // Attributs style="…" autorisés (barres de notes) : un style n'exécute pas de code.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
@@ -22,6 +23,7 @@ export function proxy(request: NextRequest) {
     ...(isDev ? [] : ['upgrade-insecure-requests']),
   ].join('; ');
 
+  // Dans la requête : pour que Next.js lise le nonce. Dans la réponse : pour le navigateur.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
@@ -31,6 +33,7 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+// Pages seulement : ni API, ni fichiers statiques, ni préchargement des liens.
 export const config = {
   matcher: [
     {

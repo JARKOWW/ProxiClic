@@ -1,19 +1,32 @@
+// Listes et réglages du site : rôles, catégories, statuts, durées, tailles max.
+// Ajouter une catégorie, un créneau ou un libellé = modifier ce fichier.
+
+// ─── Site ───
+
 export const APP_NAME = "Proxi'Clic";
 export const APP_TAGLINE = "L'informatique à domicile";
 
+// ─── Rôles ───
+
+// client = demandeur (a besoin d'aide), helper = aidant (vient aider).
 export const ROLES = ['client', 'helper'] as const;
 export type Role = (typeof ROLES)[number];
 
+/** Texte des choix à l'inscription. */
 export const ROLE_LABELS: Record<Role, string> = {
   client: "J'ai besoin d'aide",
   helper: 'Je propose mon aide',
 };
 
+/** Nom du rôle affiché sur le site. */
 export const ROLE_NAMES: Record<Role, string> = {
   client: 'Demandeur',
   helper: 'Aidant',
 };
 
+// ─── Catégories de demande ───
+
+// Les clés sont enregistrées en base : en ajouter, oui ; en renommer, non.
 export const CATEGORY_KEYS = [
   'imprimante',
   'wifi',
@@ -41,8 +54,14 @@ export const CATEGORIES: Record<Category, { label: string; icon: string }> = {
   autre: { label: 'Autre', icon: '💡' },
 };
 
+// ─── Statuts d'une demande ───
+
+// open → booked (rendez-vous accepté) → done (visite faite). cancelled = annulée.
 export const REQUEST_STATUSES = ['open', 'booked', 'done', 'cancelled'] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/** Demande encore en cours. */
+export const ACTIVE_REQUEST_STATUSES: RequestStatus[] = ['open', 'booked'];
 
 export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   open: 'En attente d’un aidant',
@@ -51,8 +70,14 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   cancelled: 'Annulée',
 };
 
+// ─── Statuts d'un rendez-vous ───
+
+// pending (proposé) → confirmed (accepté) → completed (visite faite). declined = refusé, cancelled = annulé.
 export const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'declined', 'cancelled'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+/** Rendez-vous encore en cours. */
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = ['pending', 'confirmed'];
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   pending: 'En attente de réponse',
@@ -62,6 +87,9 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
   cancelled: 'Annulé',
 };
 
+// ─── Choix de la fenêtre « Proposer un rendez-vous » ───
+
+/** Durées possibles, en minutes. */
 export const DURATIONS = [30, 60, 90, 120] as const;
 
 export const DURATION_LABELS: Record<(typeof DURATIONS)[number], string> = {
@@ -71,28 +99,33 @@ export const DURATION_LABELS: Record<(typeof DURATIONS)[number], string> = {
   120: '2 heures',
 };
 
-/** Créneaux proposés dans le sélecteur de rendez-vous. */
 export const TIME_SLOTS = {
   Matin: ['09:00', '10:00', '11:00', '12:00'],
   'Après-midi': ['14:00', '15:00', '16:00', '17:00'],
   Soir: ['18:00', '19:00'],
 } as const;
 
-/** Compliments à cocher dans un avis : plus rapide à remplir qu'un long commentaire. */
-export const REVIEW_TAG_KEYS = ['patient', 'pedagogue', 'ponctuel', 'efficace', 'souriant', 'soigneux'] as const;
-export type ReviewTag = (typeof REVIEW_TAG_KEYS)[number];
+// ─── Longueur max des textes ───
 
-export const REVIEW_TAGS: Record<ReviewTag, { label: string; icon: string }> = {
-  patient: { label: 'Patient', icon: '🧘' },
-  pedagogue: { label: 'Explications claires', icon: '🎓' },
-  ponctuel: { label: 'Ponctuel', icon: '⏰' },
-  efficace: { label: 'Efficace', icon: '⚡' },
-  souriant: { label: 'Souriant', icon: '😊' },
-  soigneux: { label: 'Soigneux', icon: '🧹' },
-};
+/** Nombre de caractères max. Sert au formulaire (maxLength) ET au contrôle du serveur. */
+export const TEXT_MAX = {
+  title: 100,
+  description: 1500,
+  availability: 200,
+  address: 200,
+  bio: 500,
+  skills: 200,
+  bookingNote: 1000,
+  message: 2000,
+  comment: 600,
+  reply: 600,
+  assistantQuestion: 600,
+} as const;
 
-/** Photos jointes à un avis. Elles sont réduites dans le navigateur avant l'envoi. */
+// ─── Photos d'un avis ───
+
 export const REVIEW_PHOTO_MAX_COUNT = 3;
+/** Poids max d'une photo, en octets, une fois réduite par le navigateur. */
 export const REVIEW_PHOTO_MAX_BYTES = 900_000;
-/** Plus grand côté, en pixels, après réduction dans le navigateur. */
+/** Plus grand côté, en pixels, une fois réduite par le navigateur. */
 export const REVIEW_PHOTO_MAX_SIDE = 1600;

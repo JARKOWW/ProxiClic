@@ -3,7 +3,7 @@ import { db } from '@/db';
 import { reviewPhotos } from '@/db/schema';
 import { idSchema } from '@/lib/validation';
 
-/** Sert une photo d'avis. Les avis étant publics, leurs photos le sont aussi. */
+/** Image d'une photo d'avis. Publique, comme les avis. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = idSchema.safeParse((await params).id);
   if (!id.success) return new Response(null, { status: 404 });
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     headers: {
       'Content-Type': photo.mime,
       'Content-Length': String(photo.data.byteLength),
-      // Une photo ne change jamais : le navigateur peut la garder indéfiniment.
+      // Une photo ne change jamais : le navigateur la garde pour toujours.
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Content-Security-Policy': "default-src 'none'",
     },

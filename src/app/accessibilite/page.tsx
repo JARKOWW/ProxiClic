@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Footer, Header } from '@/components/Header';
-import { ContactEmail } from '@/components/LegalPage';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
+import { ContactEmail } from '@/components/layout/LegalPage';
 import { getCurrentUser } from '@/lib/auth';
 import { legalInfo } from '@/lib/legal';
 
@@ -18,6 +19,7 @@ const MEASURES = [
   'Animations désactivées pour les personnes qui ont choisi de réduire les animations sur leur appareil.',
 ];
 
+/** Déclaration d'accessibilité (obligatoire). */
 export default async function AccessibilityPage() {
   const user = await getCurrentUser();
   const info = legalInfo();
@@ -62,8 +64,8 @@ export default async function AccessibilityPage() {
               Contenus non accessibles
             </h2>
             <p>
-              La liste précise sera établie lors de l’audit RGAA. Point déjà connu : les photos jointes aux avis par
-              les membres n’ont pas de description détaillée de leur contenu, seulement une légende générale.
+              La liste précise sera établie lors de l’audit RGAA. Point déjà connu : les photos jointes aux avis par les
+              membres n’ont pas de description détaillée de leur contenu, seulement une légende générale.
             </p>
           </section>
 

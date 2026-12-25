@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { Atkinson_Hyperlegible, Bricolage_Grotesque } from 'next/font/google';
-import { HelpAssistant } from '@/components/HelpAssistant';
-import { getCurrentUser, usesSimpleView } from '@/lib/auth';
+import { HelpAssistant } from '@/components/assistant/HelpAssistant';
+import { getCurrentUser } from '@/lib/auth';
 import { APP_NAME, APP_TAGLINE } from '@/lib/constants';
+import { usesSimpleView } from '@/lib/navigation';
 import './globals.css';
 
-// Police conçue par le Braille Institute pour une lisibilité maximale.
+// ─── Polices ───
+
+/** Texte. Créée par le Braille Institute : très facile à lire. */
 const atkinson = Atkinson_Hyperlegible({
   subsets: ['latin'],
   weight: ['400', '700'],
@@ -13,13 +16,15 @@ const atkinson = Atkinson_Hyperlegible({
   display: 'swap',
 });
 
-// Police de titres, plus expressive.
+/** Titres. */
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
   weight: ['600', '700', '800'],
   variable: '--font-bricolage',
   display: 'swap',
 });
+
+// ─── Titre de l'onglet et description pour Google ───
 
 export const metadata: Metadata = {
   title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s — ${APP_NAME}` },
@@ -29,19 +34,24 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#8B0000' };
 
+// ─── Cadre de toutes les pages ───
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Le rôle détermine la taille du texte (voir globals.css).
   const user = await getCurrentUser();
 
   return (
     <html
       lang="fr"
+      // Rôle et affichage → taille du texte (globals.css).
       data-role={user?.role}
       data-view={user && usesSimpleView(user) ? 'simple' : undefined}
-      className={`${atkinson.variable} ${bricolage.variable}`}>
+      className={`${atkinson.variable} ${bricolage.variable}`}
+    >
       <body className="flex min-h-screen flex-col font-sans">
+        {/* Décor : halos de couleur et barre de défilement */}
         <div aria-hidden="true" className="aurora" />
         <div aria-hidden="true" className="scroll-progress" />
+        {/* Au clavier : saute le menu */}
         <a
           href="#contenu"
           className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"

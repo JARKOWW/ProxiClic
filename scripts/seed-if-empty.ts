@@ -1,32 +1,23 @@
+// Lancé à chaque mise en ligne (npm run build), après les migrations.
+// Remplit la base avec les données de démonstration, seulement si SEED_DEMO=1 ET si elle est vide.
 import './load-env';
-import { execFileSync } from 'node:child_process';
+import { db } from '../src/db';
+import { users } from '../src/db/schema';
+import { demoPassword, insertDemoData } from './demo/insert';
+import { run } from './run';
 
-/**
- * Lancé à chaque déploiement (npm run build), juste après les migrations.
- * Si SEED_DEMO=1 et que la base ne contient encore aucun membre, il y insère les données de démonstration
- * (scripts/seed.ts). Dans tous les autres cas, il ne fait rien : une base déjà remplie n'est jamais touchée.
- * Pour une présentation sur Vercel : SEED_DEMO=1 et SEED_PASSWORD=<mot de passe des comptes de démo>.
- */
-async function main() {
+run(async () => {
   if (process.env.SEED_DEMO !== '1') return;
   if (!process.env.SEED_PASSWORD?.trim()) {
     console.warn('⚠ SEED_DEMO=1 mais SEED_PASSWORD est vide : données de démonstration non insérées.');
     return;
   }
 
-  const { count } = await import('drizzle-orm');
-  const { db, client, schema } = await import('../src/db');
-  const [{ n }] = await db.select({ n: count() }).from(schema.users);
-  client.close();
-  if (n > 0) {
-    console.log(`Base déjà remplie (${n} membres) : pas de données de démonstration ajoutées.`);
+  const members = await db.$count(users);
+  if (members > 0) {
+    console.log(`Base déjà remplie (${members} membres) : pas de données de démonstration ajoutées.`);
     return;
   }
-
-  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/seed.ts'], { stdio: 'inherit', env: process.env });
-}
-
-main().catch((error) => {
-  console.error('✖ Échec de l’insertion des données de démonstration :', error);
-  process.exit(1);
+  await insertDemoData(demoPassword());
+  console.log('✔ Données de démonstration insérées.');
 });

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { ForgotPasswordForm } from '@/components/AuthForms';
-import { Flash } from '@/components/Flash';
+import { ForgotPasswordForm } from '@/components/account/ForgotPasswordForm';
+import { Flash } from '@/components/layout/Flash';
 
 export const metadata: Metadata = { title: 'Mot de passe oublié' };
 
+/** « Mot de passe oublié » : envoie un lien par e-mail. */
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const { ok } = await searchParams;
   return (

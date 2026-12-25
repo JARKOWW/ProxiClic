@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ResetPasswordForm } from '@/components/AuthForms';
+import { ResetPasswordForm } from '@/components/account/ResetPasswordForm';
 import { peekAuthToken } from '@/lib/tokens';
 
+// no-referrer : le jeton est dans l'adresse, il ne doit pas partir vers un autre site.
 export const metadata: Metadata = { title: 'Nouveau mot de passe', referrer: 'no-referrer' };
 
+/** Ouverte depuis le lien reçu par e-mail (?jeton=…). */
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ jeton?: string }> }) {
   const { jeton } = await searchParams;
   const valid = typeof jeton === 'string' && (await peekAuthToken(jeton, 'reset-password'));

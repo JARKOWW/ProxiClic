@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark } from '@/components/layout/Logo';
 
+/** Page 404. */
 export default function NotFound() {
   return (
     <main id="contenu" className="container-page flex flex-1 flex-col items-center justify-center py-20 text-center">

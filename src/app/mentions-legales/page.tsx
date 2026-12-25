@@ -1,17 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContactEmail, LegalPage, LegalSection } from '@/components/LegalPage';
+import { ContactEmail, LegalPage, LegalSection } from '@/components/layout/LegalPage';
 import { legalInfo } from '@/lib/legal';
 
 export const metadata: Metadata = { title: 'Mentions légales' };
 
+/** Mentions légales. Noms et adresses : variables LEGAL_* (lib/legal.ts). */
 export default function LegalNoticePage() {
   const info = legalInfo();
   return (
     <LegalPage
       title="Mentions légales"
       updatedAt={info.updatedAt}
-      intro={<p>Informations prévues par l’article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique (LCEN).</p>}
+      intro={
+        <p>
+          Informations prévues par l’article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie
+          numérique (LCEN).
+        </p>
+      }
     >
       <LegalSection id="editeur" title="Éditeur du site">
         <p>
@@ -45,7 +51,11 @@ export default function LegalNoticePage() {
           Proxi’Clic est une plateforme gratuite de mise en relation entre voisins : des aidants bénévoles, à l’aise
           avec le numérique, proposent leur aide à domicile à des personnes qui rencontrent une difficulté avec un
           appareil ou une démarche en ligne. Proxi’Clic n’effectue pas lui-même les interventions. Les règles
-          d’utilisation figurent dans les <Link href="/cgu" className="link">conditions générales d’utilisation</Link>.
+          d’utilisation figurent dans les{' '}
+          <Link href="/cgu" className="link">
+            conditions générales d’utilisation
+          </Link>
+          .
         </p>
       </LegalSection>
 
