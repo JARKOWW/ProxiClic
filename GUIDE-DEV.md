@@ -95,6 +95,7 @@ Trois types de membres, trois accueils (choisis dans `lib/navigation.ts`) :
 | Le nombre d'essais autorisés (connexion, messages…) | `src/lib/rate-limit.ts` |
 | Le texte des e-mails | `src/lib/auth-emails.ts` |
 | Les réponses de l'assistant | `src/lib/assistant-knowledge.ts` |
+| Les consignes de l'IA et ce qu'elle relit | `src/lib/assistant-ai.ts` |
 | Les durées de conservation des données | `src/lib/legal.ts` |
 | Les textes légaux | `src/app/mentions-legales`, `confidentialite`, `cgu`, `accessibilite` |
 | Les données fictives | `scripts/demo/data.ts` |

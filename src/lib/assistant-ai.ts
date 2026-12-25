@@ -23,6 +23,20 @@ Comment répondre :
 Fiche du site :
 ${KNOWLEDGE.map((entry) => `- ${entry.question} ${entry.answer}`).join('\n')}`;
 
+// ─── Mémoire de la discussion ───
+
+/** L'IA relit la question + les 5 derniers échanges. Le reste est oublié : Groq limite la taille des envois. */
+const MAX_MESSAGES = 11;
+/** Un message plus long est coupé à cette taille. */
+const MAX_LENGTH = 1500;
+
+/** Garde la fin de la discussion, avec des messages raccourcis. À appeler AVANT `maskPersonalData`. */
+export function recentMessages(messages: AssistantMessage[]): AssistantMessage[] {
+  return messages
+    .slice(-MAX_MESSAGES)
+    .map((message) => ({ ...message, content: message.content.slice(0, MAX_LENGTH) }));
+}
+
 // ─── Vie privée ───
 
 /** Masque e-mails, téléphones, IBAN et longs numéros AVANT l'envoi : Groq est aux États-Unis (RGPD). */
