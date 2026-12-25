@@ -15,6 +15,7 @@ Toutes sont décrites dans `.env.example`. En production, au minimum :
 | `SESSION_SECRET` | `openssl rand -base64 48` — **une valeur propre à la production**, jamais partagée |
 | `LEGAL_EDITOR_NAME`, `LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_CONTACT_EMAIL` | à valider avec le responsable juridique |
 | `LEGAL_HOST` / `LEGAL_HOST_PHONE` | `vercel` ou `contabo`, et le téléphone de l'hébergeur relevé sur son site |
+| `LEGAL_TURSO_DPA` | `1` une fois la base Turso sur une offre payante (voir § 3) ; ne pas la mettre avant |
 | `GROQ_API_KEY` | facultatif ; activer **Zero Data Retention** dans les Data Controls du compte Groq |
 | `APP_URL` | adresse publique du site, sans `/` final (ex. `https://proxiclic.fr`) : liens des e-mails |
 | `BREVO_API_KEY`, `EMAIL_FROM` | envoi des e-mails (voir § 1 bis) |
@@ -81,7 +82,14 @@ La migration `0006_rotate_demo_passwords` remplace le mot de passe de tous les c
 - Sur Vercel, une base SQLite en fichier (`file:…`) ne garde pas les données. Il faut une base libSQL distante,
   par exemple Turso, créée dans une région européenne :
   `DATABASE_URL="libsql://<base>.turso.io?authToken=<jeton>"`. Activer ses sauvegardes automatiques.
-- Accepter le DPA de Vercel et le conserver (sous-traitant, RGPD art. 28).
+- **Avant d'accueillir de vrais membres : passer la base Turso sur une offre payante.** Turso appartient à Supabase
+  depuis octobre 2026. Son contrat de données (DPA) ne couvre pas l'offre gratuite, et ses conditions demandent
+  alors de ne pas y mettre de données personnelles soumises au RGPD (<https://supabase.com/terms>, art. 7.b, lu le
+  25/12/2026). Mettre ensuite `LEGAL_TURSO_DPA=1` : la politique de confidentialité, qui affiche Turso et le lieu de
+  stockage d'après `DATABASE_URL`, indique alors les garanties prévues.
+- Durée des sauvegardes Turso : 1 jour (Free), 10 jours (Developer), 30 jours (Scaler). La politique de
+  confidentialité annonce 30 jours au plus : la corriger en cas de passage à l'offre Pro (90 jours).
+- Accepter le DPA de Vercel et conserver ceux de Vercel et de Supabase (sous-traitants, RGPD art. 28).
 
 ## 3 bis. Votre nom de domaine sur Vercel
 

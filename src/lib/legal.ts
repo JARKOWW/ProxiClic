@@ -28,6 +28,23 @@ const HOSTS: Record<string, Host> = {
   },
 };
 
+/** Régions Turso de l'Union européenne, telles qu'elles figurent dans l'adresse de la base (…aws-eu-central-1.turso.io). */
+const TURSO_REGIONS: Record<string, string> = {
+  'eu-central-1': 'Francfort (Allemagne)',
+  'eu-west-1': 'Dublin (Irlande)',
+};
+
+/**
+ * Lieu de stockage de la base si elle est chez Turso (site sur Vercel), null si c'est un fichier sur le serveur
+ * (VPS) : dans ce cas, l'hébergeur est le seul prestataire à déclarer.
+ */
+function tursoLocation(): string | null {
+  const host = env('DATABASE_URL')?.match(/[\w.-]+\.turso\.io/)?.[0];
+  if (!host) return null;
+  const region = Object.keys(TURSO_REGIONS).find((name) => host.includes(name));
+  return region ? TURSO_REGIONS[region] : MISSING;
+}
+
 export function legalInfo() {
   const hostKey = env('LEGAL_HOST') ?? 'vercel';
   const host: Host = {
@@ -51,6 +68,13 @@ export function legalInfo() {
     contactConfigured: !!env('LEGAL_CONTACT_EMAIL'),
     host,
     hostKey,
+    tursoLocation: tursoLocation(),
+    /**
+     * Contrat de données (DPA) de Supabase, propriétaire de Turso, avec les clauses contractuelles types.
+     * Il ne couvre que les offres payantes de Turso (https://supabase.com/terms, art. 7.b) : à activer après le passage
+     * à une telle offre, jamais avant.
+     */
+    tursoDpa: env('LEGAL_TURSO_DPA') === '1',
     /** Date de la dernière mise à jour des documents légaux. */
     updatedAt: '25 décembre 2026',
   };
