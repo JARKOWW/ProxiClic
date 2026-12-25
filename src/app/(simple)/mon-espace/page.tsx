@@ -1,15 +1,18 @@
 import { asc, desc, eq, inArray } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { acceptBooking, cancelBooking, completeBooking, declineBooking } from '@/actions/bookings';
+import { cancelBooking, completeBooking, declineBooking } from '@/actions/bookings';
 import { setSimpleView } from '@/actions/profile';
 import { cancelRequest } from '@/actions/requests';
+import { AcceptBooking } from '@/components/AddressForms';
 import { Flash } from '@/components/Flash';
+import { MyAddress } from '@/components/MyAddress';
 import { SimpleMessageForm, SimpleRequestForm, SimpleReviewForm } from '@/components/SimpleForms';
 import { SubmitButton } from '@/components/SubmitButton';
 import { formatRating } from '@/components/ui';
 import { db } from '@/db';
 import { conversations, messages, requests, reviews } from '@/db/schema';
+import { helperSeesAddress } from '@/lib/address';
 import { requireUser } from '@/lib/auth';
 import { CATEGORIES } from '@/lib/constants';
 import { markConversationRead, unreadByConversation } from '@/lib/conversations';
@@ -78,6 +81,7 @@ export default async function SimpleHomePage({ searchParams }: { searchParams: P
   await Promise.all(activeThreads.filter((t) => t.unread > 0).map((t) => markConversationRead(t.id, user.id)));
 
   const now = Date.now();
+  const place = { address: user.address, postalCode: user.postalCode, city: user.city };
   const nothingToDo = confirmed.length === 0 && proposals.length === 0 && toReview.length === 0;
 
   return (
@@ -126,6 +130,9 @@ export default async function SimpleHomePage({ searchParams }: { searchParams: P
                     </form>
                   )}
                 </div>
+                {helperSeesAddress(booking) && (
+                  <MyAddress bookingId={booking.id} helperName={booking.helper.firstName} user={user} />
+                )}
                 <form action={cancelBooking.bind(null, booking.id)} className="mt-3 text-center">
                   <SubmitButton
                     className="text-brand-100 min-h-12 cursor-pointer px-2 underline underline-offset-4 hover:text-white"
@@ -177,17 +184,16 @@ export default async function SimpleHomePage({ searchParams }: { searchParams: P
                   </p>
                   {booking.note && <p className="bg-brand-50 mt-4 rounded-2xl p-4 italic">« {booking.note} »</p>}
                   <div className="mt-5 grid grid-cols-2 gap-3">
-                    <form action={acceptBooking.bind(null, booking.id)}>
-                      <SubmitButton className="btn btn-primary w-full">Accepter</SubmitButton>
-                    </form>
-                    <form action={declineBooking.bind(null, booking.id)}>
-                      <SubmitButton
-                        className="btn btn-quiet w-full"
-                        confirm={`Voulez-vous vraiment refuser la proposition de ${booking.helper.firstName} ?`}
-                      >
-                        Refuser
-                      </SubmitButton>
-                    </form>
+                    <AcceptBooking bookingId={booking.id} helperName={booking.helper.firstName} place={place}>
+                      <form action={declineBooking.bind(null, booking.id)}>
+                        <SubmitButton
+                          className="btn btn-quiet w-full"
+                          confirm={`Voulez-vous vraiment refuser la proposition de ${booking.helper.firstName} ?`}
+                        >
+                          Refuser
+                        </SubmitButton>
+                      </form>
+                    </AcceptBooking>
                   </div>
                 </li>
               );

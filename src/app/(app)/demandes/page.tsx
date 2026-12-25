@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -9,6 +9,7 @@ import { requests } from '@/db/schema';
 import { requireUser } from '@/lib/auth';
 import { CATEGORIES, CATEGORY_KEYS, type Category } from '@/lib/constants';
 import { displayName, excerpt, formatRelative } from '@/lib/format';
+import { sameCity, samePlace } from '@/lib/text';
 
 export const metadata: Metadata = { title: 'Demandes d’aide' };
 
@@ -22,20 +23,26 @@ export default async function RequestsFeedPage({ searchParams }: { searchParams:
   const category = (CATEGORY_KEYS as readonly string[]).includes(categorie ?? '') ? (categorie as Category) : undefined;
   const everywhere = ville === 'toutes';
 
+  // Même commune, d'après son code officiel. À défaut (ville non reconnue d'un côté), d'après son nom.
+  const sameName = sql`lower(${requests.city}) = lower(${user.city})`;
+  const inMyCity = user.cityCode
+    ? or(eq(requests.cityCode, user.cityCode), and(isNull(requests.cityCode), sameName))
+    : sameName;
+
   const rows = await db.query.requests.findMany({
     where: and(
       eq(requests.status, 'open'),
       category ? eq(requests.category, category) : undefined,
-      everywhere ? undefined : eq(requests.city, user.city),
+      everywhere ? undefined : inMyCity,
     ),
     with: { client: true, bookings: { columns: { helperId: true, status: true } } },
     orderBy: desc(requests.createdAt),
   });
 
   // Les demandes du même quartier que l'aidant passent en premier.
-  const sorted = [...rows].sort(
-    (a, b) => Number(b.neighborhood === user.neighborhood) - Number(a.neighborhood === user.neighborhood),
-  );
+  const isNearby = (request: (typeof rows)[number]) =>
+    sameCity(request, user) && samePlace(request.neighborhood, user.neighborhood);
+  const sorted = [...rows].sort((a, b) => Number(isNearby(b)) - Number(isNearby(a)));
 
   return (
     <>
@@ -92,7 +99,7 @@ export default async function RequestsFeedPage({ searchParams }: { searchParams:
         <ul className="mt-4 grid gap-4 md:grid-cols-2">
           {sorted.map((request) => {
             const mine = request.bookings.some((b) => b.helperId === user.id && b.status === 'pending');
-            const nearby = request.neighborhood === user.neighborhood;
+            const nearby = isNearby(request);
             return (
               <li key={request.id} className="card flex flex-col">
                 <div className="flex flex-wrap items-center gap-2">

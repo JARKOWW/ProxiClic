@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactEmail, LegalPage, LegalSection } from '@/components/LegalPage';
+import { ADDRESS_DAYS_AFTER_VISIT } from '@/lib/address';
 import { legalInfo, RETENTION } from '@/lib/legal';
 
 export const metadata: Metadata = { title: 'Politique de confidentialité' };
@@ -10,6 +11,11 @@ const DATA = [
     what: 'Compte : prénom, nom, adresse e-mail, mot de passe (chiffré, jamais lisible), type de compte, quartier, ville, code postal, date de naissance, et si vous les indiquez : téléphone, présentation, compétences',
     why: 'Créer et gérer votre compte, vous mettre en relation avec des voisins proches. La date de naissance sert à vérifier l’âge minimum (18 ans pour les aidants) et à vous proposer l’affichage le plus confortable.',
     basis: 'Exécution du contrat (CGU), art. 6.1.b du RGPD',
+  },
+  {
+    what: 'Demandeurs : adresse (numéro, rue, étage ou interphone), demandée au moment d’accepter un rendez-vous',
+    why: 'Permettre à l’aidant choisi de venir chez vous. Elle est gardée dans votre compte pour les rendez-vous suivants ; vous pouvez la modifier ou l’effacer à tout moment.',
+    basis: 'Exécution du contrat',
   },
   {
     what: 'Demandes d’aide, propositions et rendez-vous',
@@ -96,6 +102,10 @@ export default function PrivacyPage() {
             présentation et, pour les aidants, leurs compétences, leurs avis et leur grade.
           </li>
           <li>Votre numéro de téléphone n’est communiqué qu’à la personne avec qui un rendez-vous est confirmé.</li>
+          <li>
+            Votre adresse n’est montrée qu’à l’aidant dont vous avez accepté le rendez-vous. Il ne la voit plus dès que le
+            rendez-vous est annulé ou marqué comme effectué, et au plus tard {ADDRESS_DAYS_AFTER_VISIT} jours après sa date.
+          </li>
           <li>Votre adresse e-mail, votre nom complet et votre date de naissance ne sont jamais montrés aux autres membres.</li>
           <li>Les avis et leurs photos sont publics : ne mettez pas de photo où l’on peut vous reconnaître ou lire une adresse.</li>
         </ul>

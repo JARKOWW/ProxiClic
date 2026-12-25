@@ -1,11 +1,13 @@
 import './load-env';
 import { migrate } from 'drizzle-orm/libsql/migrator';
+import { fillCityCodes } from './fill-city-codes';
 
 async function main() {
   const { db, client } = await import('../src/db');
   await migrate(db, { migrationsFolder: './drizzle' });
-  client.close();
   console.log('✔ Migrations appliquées.');
+  await fillCityCodes(db);
+  client.close();
 }
 
 main().catch((error) => {

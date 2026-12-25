@@ -4,12 +4,12 @@ import { and, eq, inArray, ne } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
-import { bookings, messages, requests } from '@/db/schema';
+import { bookings, messages, requests, users } from '@/db/schema';
 import { afterAction, requireUser, SIMPLE_HOME, UNVERIFIED_EMAIL_ERROR, usesSimpleView } from '@/lib/auth';
 import { rateLimit } from '@/lib/rate-limit';
 import { getOrCreateConversation } from '@/lib/conversations';
 import { formatDateTime, formatDuration, parisToDate } from '@/lib/format';
-import { bookingSchema, fieldErrors, formValues, idSchema, type FormState } from '@/lib/validation';
+import { acceptBookingSchema, bookingSchema, fieldErrors, formValues, idSchema, type FormState } from '@/lib/validation';
 
 const MAX_DAYS_AHEAD = 60;
 
@@ -88,27 +88,58 @@ async function loadBooking(bookingId: number) {
   return booking ?? null;
 }
 
-/** Le demandeur accepte une proposition : elle est confirmée, les autres sont refusées. */
-export async function acceptBooking(bookingId: number): Promise<void> {
-  const user = await requireUser();
-  const booking = await loadBooking(bookingId);
-  if (!booking || booking.request.clientId !== user.id) return;
-  if (booking.status !== 'pending' || booking.request.status !== 'open') return;
+const UNAVAILABLE_BOOKING_ERROR =
+  'Cette proposition n’est plus disponible : elle a été retirée, ou un autre rendez-vous est déjà confirmé. Rechargez la page.';
 
-  await db.transaction(async (tx) => {
-    await tx.update(bookings).set({ status: 'confirmed' }).where(eq(bookings.id, booking.id));
+/**
+ * Le demandeur accepte une proposition et indique où il attend l'aidant : elle est confirmée, les autres
+ * sont refusées. L'adresse est gardée dans son compte, jamais dans les messages.
+ */
+export async function acceptBooking(bookingId: number, _prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const values = formValues(formData);
+  const booking = await loadBooking(bookingId);
+  if (!booking || booking.request.clientId !== user.id) return { error: UNAVAILABLE_BOOKING_ERROR, values };
+
+  const parsed = acceptBookingSchema.safeParse(values);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const confirmed = await db.transaction(async (tx) => {
+    // Vérifié dans la transaction : deux acceptations simultanées ne donnent qu'un seul rendez-vous.
+    const [accepted] = await tx
+      .update(bookings)
+      .set({ status: 'confirmed' })
+      .where(
+        and(
+          eq(bookings.id, booking.id),
+          eq(bookings.status, 'pending'),
+          inArray(
+            bookings.requestId,
+            tx
+              .select({ id: requests.id })
+              .from(requests)
+              .where(and(eq(requests.id, booking.requestId), eq(requests.status, 'open'))),
+          ),
+        ),
+      )
+      .returning({ id: bookings.id });
+    if (!accepted) return false;
+
+    await tx.update(users).set({ address: parsed.data.address }).where(eq(users.id, user.id));
     await tx
       .update(bookings)
       .set({ status: 'declined' })
       .where(and(eq(bookings.requestId, booking.requestId), eq(bookings.status, 'pending'), ne(bookings.id, booking.id)));
     await tx.update(requests).set({ status: 'booked' }).where(eq(requests.id, booking.requestId));
+    return true;
   });
+  if (!confirmed) return { error: UNAVAILABLE_BOOKING_ERROR, values };
 
   const conversationId = await getOrCreateConversation(booking.requestId, user.id, booking.helperId);
   await db.insert(messages).values({
     conversationId,
     senderId: user.id,
-    body: `✅ Rendez-vous confirmé : ${formatDateTime(booking.scheduledAt)}.`,
+    body: `✅ Rendez-vous confirmé : ${formatDateTime(booking.scheduledAt)}. L’aidant trouvera l’adresse dans sa page « Rendez-vous ».`,
   });
 
   revalidatePath('/', 'layout');

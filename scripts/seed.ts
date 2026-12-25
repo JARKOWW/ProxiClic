@@ -80,6 +80,15 @@ async function main() {
     camille: '2008-10-02',
     hugo: '2001-12-14',
   };
+  const LYON = { code: '69123', name: 'Lyon' };
+  // Rues inventées : aucune adresse réelle. Seuls les demandeurs en ont une.
+  const ADDRESSES: Record<string, string> = {
+    monique: '12 rue de l’Exemple, 2e étage, interphone Durand',
+    jeanpierre: '5 impasse de la Démonstration, interphone Lefèvre',
+    colette: '27 avenue du Modèle, bâtiment B',
+    andre: '8 rue de l’Essai, rez-de-chaussée',
+    francoise: '3 place de la Maquette, 2e étage, interphone Bernard',
+  };
   const userId: Record<string, number> = {};
   for (const [i, u] of userRows.entries()) {
     const [row] = await db
@@ -94,8 +103,10 @@ async function main() {
         firstName: u.firstName,
         lastName: u.lastName,
         neighborhood: u.neighborhood,
-        city: 'Lyon',
+        city: LYON.name,
+        cityCode: LYON.code,
         postalCode: u.postalCode,
+        address: ADDRESSES[u.key],
         phone: u.phone,
         bio: u.bio,
         skills: 'skills' in u ? u.skills : null,
@@ -384,7 +395,8 @@ async function main() {
         category: r.category,
         availability: r.availability,
         neighborhood: client.neighborhood,
-        city: 'Lyon',
+        city: LYON.name,
+        cityCode: LYON.code,
         status: r.status,
         createdAt: r.createdAt,
       })

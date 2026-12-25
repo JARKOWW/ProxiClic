@@ -1,8 +1,10 @@
 import { asc, eq, inArray, or } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { acceptBooking, cancelBooking, completeBooking, declineBooking } from '@/actions/bookings';
+import { cancelBooking, completeBooking, declineBooking } from '@/actions/bookings';
+import { AcceptBooking } from '@/components/AddressForms';
 import { Flash } from '@/components/Flash';
+import { MyAddress } from '@/components/MyAddress';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { ReplyForm } from '@/components/ReplyForm';
 import { ReviewForm } from '@/components/ReviewForm';
@@ -10,6 +12,7 @@ import { SubmitButton } from '@/components/SubmitButton';
 import { BookingStatusBadge, CategoryBadge, EmptyState, ReviewReply, ReviewTags, Stars } from '@/components/ui';
 import { db } from '@/db';
 import { bookings, conversations, requests, reviews } from '@/db/schema';
+import { helperSeesAddress } from '@/lib/address';
 import { requireUser } from '@/lib/auth';
 import { displayName, formatDateTime, formatDuration } from '@/lib/format';
 
@@ -93,6 +96,21 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             </a>
           </p>
         )}
+        {isHelper && helperSeesAddress(booking) && (
+          <p className="bg-brand-50 mt-4 rounded-xl p-4">
+            <span aria-hidden="true">📍 </span>
+            {other.address ? (
+              <>
+                Adresse :{' '}
+                <strong className="break-words">
+                  {other.address}, {other.postalCode} {other.city}
+                </strong>
+              </>
+            ) : (
+              `${other.firstName} n’a pas encore indiqué son adresse.`
+            )}
+          </p>
+        )}
 
         {booking.status === 'completed' &&
           (review ? (
@@ -136,16 +154,21 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             </div>
           ))}
 
+        {!isHelper && helperSeesAddress(booking) && (
+          <MyAddress bookingId={booking.id} helperName={other.firstName} user={user} />
+        )}
+
         <div className="mt-5 flex flex-wrap gap-3">
           {booking.status === 'pending' && !isHelper && (
-            <>
-              <form action={acceptBooking.bind(null, booking.id)}>
-                <SubmitButton>Accepter</SubmitButton>
-              </form>
-              <form action={declineBooking.bind(null, booking.id)}>
-                <SubmitButton className="btn btn-quiet">Refuser</SubmitButton>
-              </form>
-            </>
+              <AcceptBooking
+                bookingId={booking.id}
+                helperName={other.firstName}
+                place={{ address: user.address, postalCode: user.postalCode, city: user.city }}
+              >
+                <form action={declineBooking.bind(null, booking.id)}>
+                  <SubmitButton className="btn btn-quiet">Refuser</SubmitButton>
+                </form>
+              </AcceptBooking>
           )}
           {booking.status === 'confirmed' && started && (
             <form action={completeBooking.bind(null, booking.id)}>

@@ -2,9 +2,10 @@ import { desc, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { acceptBooking, cancelBooking, declineBooking } from '@/actions/bookings';
+import { cancelBooking, declineBooking } from '@/actions/bookings';
 import { startConversation } from '@/actions/messages';
 import { cancelRequest } from '@/actions/requests';
+import { AcceptBooking } from '@/components/AddressForms';
 import { BookingModal } from '@/components/BookingModal';
 import { Flash } from '@/components/Flash';
 import { SubmitButton } from '@/components/SubmitButton';
@@ -120,7 +121,7 @@ export default async function RequestDetailPage({ params, searchParams }: Props)
                   </Link>
                 )}
                 <Link href="/rendez-vous" className="btn btn-secondary">
-                  Voir mes rendez-vous
+                  {myActive.status === 'confirmed' ? 'Voir l’adresse et mes rendez-vous' : 'Voir mes rendez-vous'}
                 </Link>
               </div>
             </div>
@@ -202,14 +203,16 @@ export default async function RequestDetailPage({ params, searchParams }: Props)
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     {booking.status === 'pending' && request.status === 'open' && (
-                      <>
-                        <form action={acceptBooking.bind(null, booking.id)}>
-                          <SubmitButton>Accepter ce rendez-vous</SubmitButton>
-                        </form>
+                      <AcceptBooking
+                        bookingId={booking.id}
+                        helperName={booking.helper.firstName}
+                        place={{ address: user.address, postalCode: user.postalCode, city: user.city }}
+                        label="Accepter ce rendez-vous"
+                      >
                         <form action={declineBooking.bind(null, booking.id)}>
                           <SubmitButton className="btn btn-quiet">Refuser</SubmitButton>
                         </form>
-                      </>
+                      </AcceptBooking>
                     )}
                     {booking.status === 'confirmed' && (
                       <form action={cancelBooking.bind(null, booking.id)}>

@@ -185,6 +185,7 @@ export function Field({ label, name, hint, errors, optional, multiline, rows = 5
           required={props.required}
           maxLength={props.maxLength}
           placeholder={props.placeholder}
+          autoComplete={props.autoComplete}
           defaultValue={props.defaultValue}
         />
       ) : (

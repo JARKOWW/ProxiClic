@@ -52,7 +52,7 @@ export function legalInfo() {
     host,
     hostKey,
     /** Date de la dernière mise à jour des documents légaux. */
-    updatedAt: '14 décembre 2026',
+    updatedAt: '25 décembre 2026',
   };
 }
 

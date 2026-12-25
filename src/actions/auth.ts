@@ -6,6 +6,7 @@ import { db } from '@/db';
 import { users } from '@/db/schema';
 import { sendPasswordResetEmail, sendVerificationEmail } from '@/lib/auth-emails';
 import { getCurrentUser, hashPassword, homeFor, verifyPassword } from '@/lib/auth';
+import { findCommune } from '@/lib/communes';
 import { legalInfo } from '@/lib/legal';
 import { clientIp, rateLimit, resetRateLimit } from '@/lib/rate-limit';
 import { createSession, destroySession, readSession } from '@/lib/session';
@@ -27,8 +28,16 @@ const DUMMY_HASH = '$2b$12$CwTycUXWue0Thq9StjUM0uJ8rG0pV0YvX4rU0mJ3p3mF0kT1x9yWm
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
   const { password: _password, ...values } = formValues(formData);
   const parsed = registerSchema.safeParse(formValues(formData));
-  if (!parsed.success) {
-    return { error: 'Certains champs sont à corriger.', fieldErrors: fieldErrorsWithBirthDate(parsed.error, values), values };
+  const place = await findCommune(values);
+  if (!parsed.success || 'errors' in place) {
+    return {
+      error: 'Certains champs sont à corriger.',
+      fieldErrors: {
+        ...('errors' in place ? place.errors : {}),
+        ...(parsed.success ? {} : fieldErrorsWithBirthDate(parsed.error, values)),
+      },
+      values,
+    };
   }
 
   const limit = await rateLimit(`register:${await clientIp()}`, 10, 60 * 60_000);
@@ -36,7 +45,7 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
     return { error: `Trop de tentatives. Veuillez réessayer dans ${limit.retryAfterMin} minutes.`, values };
   }
 
-  const { password, ...data } = parsed.data;
+  const { password, ...data } = { ...parsed.data, city: place.commune.name, cityCode: place.commune.code };
   const existing = await db.query.users.findFirst({ where: eq(users.email, data.email), columns: { id: true } });
   if (existing) {
     return {
