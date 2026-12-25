@@ -1,11 +1,13 @@
 import { redirect } from 'next/navigation';
-import { Footer, Header } from '@/components/Header';
-import { homeFor, requireUser, usesSimpleView } from '@/lib/auth';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
+import { requireUser } from '@/lib/auth';
+import { homeFor, usesSimpleView } from '@/lib/navigation';
 
-// Toujours rendu à la demande : la page montre l'état à jour des rendez-vous et des messages.
+// Rendez-vous et messages toujours à jour : page recalculée à chaque visite.
 export const dynamic = 'force-dynamic';
 
-/** Affichage simplifié, réservé aux demandeurs qui l'ont choisi. */
+/** Pages de l'affichage simplifié. Les autres membres sont renvoyés chez eux. */
 export default async function SimpleLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   if (!usesSimpleView(user)) redirect(homeFor(user));

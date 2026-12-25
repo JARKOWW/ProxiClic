@@ -1,7 +1,11 @@
+/* Styles du site. La plupart des styles sont dans les pages (classes Tailwind).
+   Ici : couleurs et polices, réglages de base, classes maison (.btn, .card…), effets. */
 @import 'tailwindcss';
 
-/* Identité Proxi'Clic : bordeaux profond, rose poudré, fonds clairs et texte très contrasté. */
+/* ─── Couleurs, polices, ombres ───
+   Chaque valeur crée des classes : --color-brand-700 → bg-brand-700, text-brand-700… */
 @theme {
+  /* Bordeaux et rose de la marque */
   --color-brand-50: #fef5f6;
   --color-brand-100: #fadadd;
   --color-brand-200: #f2bcc2;
@@ -10,12 +14,14 @@
   --color-brand-800: #6b0000;
   --color-brand-900: #450a0a;
 
+  /* Texte (ink), fond de page (paper), traits (line) */
   --color-ink: #231417;
   --color-ink-soft: #55444a;
   --color-paper: #fffbfa;
   --color-line: #e3cfd2;
   --color-line-strong: #8c6f74;
 
+  /* Badges et messages : bon (ok), à faire (warn), neutre (mute) */
   --color-ok-bg: #e4f3e7;
   --color-ok-ink: #14532d;
   --color-warn-bg: #fff0d1;
@@ -23,21 +29,24 @@
   --color-mute-bg: #efe9ea;
   --color-mute-ink: #4a3d41;
 
+  /* Police des titres (display) et du texte (sans). Chargées dans layout.tsx. */
   --font-display: var(--font-bricolage), var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
   --shadow-soft: 0 18px 40px -18px rgb(139 0 0 / 0.22), 0 2px 6px -2px rgb(35 20 23 / 0.06);
   --shadow-pop: 0 24px 50px -20px rgb(139 0 0 / 0.45);
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* ─── Réglages de base ─── */
+
 @layer base {
-  /* Taille de base agrandie (18 px) pour le confort de lecture. */
+  /* Texte de 18 px : visiteurs et demandeurs. Tout est en rem, donc tout suit cette taille. */
   html {
     font-size: 112.5%;
     scroll-behavior: smooth;
   }
 
-  /* Les aidants, à l'aise avec les écrans, ont un texte de taille standard (16 px).
-     Demandeurs et visiteurs gardent la grande taille. Toutes les dimensions étant en rem, l'interface suit. */
+  /* Aidants : 16 px. */
   html[data-role='helper'] {
     font-size: 100%;
   }
@@ -63,7 +72,7 @@
     text-wrap: balance;
   }
 
-  /* Focus clavier toujours bien visible, sur fond clair comme sur fond bordeaux. */
+  /* Navigation au clavier : contour bien visible, sur fond clair et foncé. Ne pas enlever. */
   :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 3px;
@@ -75,6 +84,7 @@
     background: rgb(35 20 23 / 0.6);
   }
 
+  /* Réglage « réduire les animations » du téléphone ou de l'ordinateur : on coupe tout. */
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
@@ -88,12 +98,15 @@
   }
 }
 
+/* ─── Classes maison ─── */
+
 @layer components {
+  /* Largeur du contenu */
   .container-page {
     @apply mx-auto w-full max-w-5xl px-4 sm:px-6;
   }
 
-  /* Boutons : cible de 48 px minimum. */
+  /* Boutons. 48 px de haut minimum : facile à toucher. */
   .btn {
     @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-transparent px-6 py-2.5 text-center text-base font-bold no-underline transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60;
   }
@@ -110,10 +123,12 @@
     @apply min-h-14 px-8 text-lg;
   }
 
+  /* Cadre blanc arrondi */
   .card {
     @apply shadow-soft rounded-3xl border border-white/70 bg-white/70 p-5 backdrop-blur-xl backdrop-saturate-150 sm:p-7;
   }
 
+  /* Formulaires : titre du champ, aide, case, erreur */
   .label {
     @apply text-ink mb-1.5 block font-bold;
   }
@@ -133,6 +148,7 @@
     @apply text-brand-700 mt-1.5 flex gap-1.5 text-sm font-bold;
   }
 
+  /* Lien dans un texte, petite pastille de couleur */
   .link {
     @apply text-brand-700 hover:text-brand-900 font-bold underline underline-offset-4;
   }
@@ -141,11 +157,13 @@
     @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold;
   }
 
+  /* Titres : de page, phrase sous le titre, étiquette au-dessus d'un titre, de section */
   .page-title {
     @apply text-4xl sm:text-5xl;
   }
-
-  /* Petite étiquette au-dessus des titres de section. */
+  .page-lead {
+    @apply text-ink-soft mt-2 max-w-2xl text-lg;
+  }
   .eyebrow {
     @apply bg-brand-100 text-brand-800 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold tracking-wide uppercase;
   }
@@ -153,33 +171,35 @@
     @apply mt-4 text-4xl sm:text-5xl;
   }
 
-  /* Mot surligné au marqueur rose dans les grands titres. */
+  /* Mot surligné en rose */
   .marker {
-    background-image: linear-gradient(transparent 62%, var(--color-brand-200) 62%, var(--color-brand-200) 92%, transparent 92%);
+    background-image: linear-gradient(
+      transparent 62%,
+      var(--color-brand-200) 62%,
+      var(--color-brand-200) 92%,
+      transparent 92%
+    );
     @apply px-1;
   }
 
-  /* Carte qui se soulève au survol. */
+  /* Carte qui se soulève au survol */
   .lift {
     @apply transition-transform duration-200 hover:-translate-y-1;
   }
 
-  /* Pastille flottante posée sur les visuels. */
+  /* Étiquette posée sur une image */
   .sticker {
     @apply shadow-soft flex items-center gap-3 rounded-2xl border border-white/70 bg-white/60 px-4 py-3 font-bold backdrop-blur-xl backdrop-saturate-150;
   }
-  .page-lead {
-    @apply text-ink-soft mt-2 max-w-2xl text-lg;
-  }
 
-  /* ——— Affichage simplifié des demandeurs ——— */
+  /* ─── Affichage simplifié (/mon-espace) ─── */
 
-  /* Petit titre de rubrique. */
+  /* Petit titre de rubrique */
   .simple-label {
     @apply text-ink-soft mb-3 text-sm font-bold tracking-wide uppercase;
   }
 
-  /* Bloc repliable : le titre est un vrai bouton, avec une flèche qui pivote à l'ouverture. */
+  /* Bloc à déplier (<details>), avec une flèche qui tourne */
   .simple-fold > summary {
     @apply flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-bold;
   }
@@ -189,22 +209,23 @@
   .simple-fold > summary::after {
     content: '';
     @apply h-6 w-6 shrink-0 transition-transform duration-200;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b0000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b0000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
   }
   .simple-fold[open] > summary::after {
     transform: rotate(180deg);
   }
 
-  /* Choix à cocher sous forme de tuile. */
+  /* Case à cocher en forme de tuile */
   .simple-choice {
     @apply border-line has-checked:border-brand-700 has-checked:bg-brand-100 has-focus-visible:outline-ink flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border-2 bg-white px-3 py-2 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2;
   }
 }
 
-/* ——— Effets : fond aurore, verre, apparitions au défilement ———
-   Tout est en CSS natif. Sans support (Firefox) ou avec « réduire les animations », le contenu s'affiche simplement. */
+/* ─── Effets ───
+   Que du CSS. Navigateur ancien ou « réduire les animations » : le contenu s'affiche, sans effet. */
 
-/* Halos colorés qui dérivent lentement derrière les surfaces en verre. */
+/* Halos de couleur derrière la page */
 .aurora {
   position: fixed;
   inset: -20vmax;
@@ -217,7 +238,7 @@
   filter: blur(40px);
 }
 
-/* Barre de progression de lecture en haut de page. */
+/* Barre de lecture en haut de page. Cachée par défaut, activée plus bas. */
 .scroll-progress {
   display: none;
 }
@@ -232,16 +253,24 @@
     }
   }
 
-  /* Entrée de l'accroche au chargement, élément par élément. */
+  /* Accueil : le haut de page apparaît élément par élément */
   .hero-in > * {
     animation: rise-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .hero-in > :nth-child(2) { animation-delay: 0.12s; }
-  .hero-in > :nth-child(3) { animation-delay: 0.24s; }
-  .hero-in > :nth-child(4) { animation-delay: 0.36s; }
-  .hero-in > :nth-child(5) { animation-delay: 0.48s; }
+  .hero-in > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .hero-in > :nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .hero-in > :nth-child(4) {
+    animation-delay: 0.36s;
+  }
+  .hero-in > :nth-child(5) {
+    animation-delay: 0.48s;
+  }
 
-  /* Mots du grand titre qui apparaissent un à un. */
+  /* Accueil : les mots du titre apparaissent un par un (--i = rang du mot) */
   .hero-in h1 .word {
     display: inline-block;
     animation: rise-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -256,7 +285,7 @@
     }
   }
 
-  /* Pastilles qui flottent doucement. */
+  /* Étiquettes qui flottent */
   .float {
     animation: float 6s ease-in-out infinite;
   }
@@ -270,7 +299,7 @@
   }
 
   @supports (animation-timeline: view()) {
-    /* Apparition au défilement : flou → net, de bas en haut. */
+    /* Accueil : le contenu apparaît quand on descend */
     .reveal-page section :is(h2, .eyebrow, .page-lead, .lift, details, aside, figure),
     .reveal-page section > .container-page > p,
     .reveal-page section > div > p {
@@ -279,7 +308,7 @@
       animation-range: entry 0% entry 90%;
     }
 
-    /* Grands blocs qui s'agrandissent légèrement en entrant. */
+    /* Accueil : grands blocs qui s'agrandissent en entrant */
     .reveal-page .zoom-in {
       animation: zoom-in linear both;
       animation-timeline: view();
@@ -293,7 +322,7 @@
       }
     }
 
-    /* Visuel de l'accroche en léger parallaxe. */
+    /* Accueil : l'image du haut glisse moins vite que la page */
     .parallax {
       animation: parallax linear both;
       animation-timeline: view();
@@ -305,6 +334,7 @@
       }
     }
 
+    /* Barre de lecture */
     .scroll-progress {
       display: block;
       position: fixed;

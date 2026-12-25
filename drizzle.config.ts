@@ -1,9 +1,10 @@
+// Réglages de drizzle-kit : npm run db:generate (nouvelle migration) et npm run db:studio (voir la base).
 import { defineConfig } from 'drizzle-kit';
 
 try {
   process.loadEnvFile();
 } catch {
-  // Pas de fichier .env : on s'appuie sur les variables d'environnement existantes.
+  // Pas de .env : les variables sont déjà là.
 }
 
 export default defineConfig({

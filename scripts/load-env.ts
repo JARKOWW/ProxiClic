@@ -1,10 +1,10 @@
-// Importé en premier par chaque script : charge .env avant l'ouverture de la base.
+// Lit le fichier .env. À importer EN PREMIER dans chaque script : la base s'ouvre avec ces valeurs.
 import { mkdirSync } from 'node:fs';
 
 try {
   process.loadEnvFile();
 } catch {
-  // Pas de fichier .env : on s'appuie sur les variables d'environnement existantes.
+  // Pas de .env (ex. sur Vercel) : les variables sont déjà là.
 }
 
 process.env.DATABASE_URL ??= 'file:./data/proxitech.db';

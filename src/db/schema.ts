@@ -1,95 +1,102 @@
+// Tables de la base.
+// Modifier une table : 1. changer ce fichier  2. npm run db:generate  3. npm run db:migrate
 import { relations } from 'drizzle-orm';
 import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { BOOKING_STATUSES, CATEGORY_KEYS, REQUEST_STATUSES, ROLES } from '../lib/constants';
 
+// ─── Colonnes qui reviennent partout ───
+
+const id = () => integer('id').primaryKey({ autoIncrement: true });
+const date = (name: string) => integer(name, { mode: 'timestamp_ms' });
 const createdAt = () =>
-  integer('created_at', { mode: 'timestamp_ms' })
+  date('created_at')
     .notNull()
     .$defaultFn(() => new Date());
 
+// ─── Membres ───
+
 export const users = sqliteTable('users', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
+  id: id(),
+
+  // Connexion
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   role: text('role', { enum: ROLES }).notNull(),
+  /** +1 → tous les appareils sont déconnectés (mot de passe changé, compte suspendu…). */
+  sessionVersion: integer('session_version').notNull().default(0),
+
+  // Identité
   firstName: text('first_name').notNull(),
   lastName: text('last_name').notNull(),
+  phone: text('phone'),
+  /** AAAA-MM-JJ. Jamais montrée aux autres. */
+  birthDate: text('birth_date'),
+
+  // Lieu
   neighborhood: text('neighborhood').notNull(),
   city: text('city').notNull(),
-  /** Code INSEE de la commune (voir lib/communes.ts) : c'est lui qui rapproche demandeurs et aidants, pas le nom. */
+  /** Code INSEE : c'est lui qui rapproche demandeurs et aidants, pas le nom de la ville. */
   cityCode: text('city_code'),
   postalCode: text('postal_code').notNull(),
-  /**
-   * Demandeurs uniquement : numéro et rue, demandés au moment d'accepter un rendez-vous.
-   * Montrée au seul aidant concerné, tant que le rendez-vous est confirmé (voir lib/address.ts).
-   */
+  /** Demandeurs seulement. Qui la voit : lib/address.ts. */
   address: text('address'),
-  phone: text('phone'),
+
+  // Profil
   bio: text('bio'),
+  /** Aidants seulement. */
   skills: text('skills'),
-  /** Date de naissance (AAAA-MM-JJ). Jamais montrée aux autres membres ; sert à choisir l'affichage. */
-  birthDate: text('birth_date'),
-  /**
-   * Demandeurs uniquement : affichage simplifié sur une seule page (/mon-espace).
-   * Attribué selon l'âge (45 ans et plus, voir lib/age.ts) à l'inscription ou quand la date de naissance
-   * change ; la personne peut ensuite en changer à tout moment.
-   */
+  /** Demandeurs seulement : tout sur une page (/mon-espace). Choisi selon l'âge, modifiable ensuite. */
   simpleView: integer('simple_view', { mode: 'boolean' }).notNull().default(false),
-  /**
-   * Version des sessions : incluse dans le jeton de session et augmentée à chaque changement de mot de passe,
-   * ce qui déconnecte tous les appareils.
-   */
-  sessionVersion: integer('session_version').notNull().default(0),
-  /** Dernière connexion : sert à supprimer les comptes inactifs (voir scripts/purge.ts). */
-  lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
-  /** Date d'acceptation des CGU (preuve du consentement au contrat). */
-  termsAcceptedAt: integer('terms_accepted_at', { mode: 'timestamp_ms' }),
-  /**
-   * Adresse e-mail confirmée par un lien reçu par e-mail. Tant qu'elle ne l'est pas, le compte ne peut ni
-   * publier de demande ni proposer de rendez-vous, et il est supprimé au bout de quelques jours (scripts/purge.ts).
-   */
-  emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
-  /** Compte bloqué par un administrateur : connexion refusée, profil et demandes masqués. */
-  blockedAt: integer('blocked_at', { mode: 'timestamp_ms' }),
+
+  // Vie du compte
+  /** Sert à effacer les comptes inactifs (lib/purge.ts). */
+  lastLoginAt: date('last_login_at'),
+  /** Preuve que les CGU ont été acceptées. */
+  termsAcceptedAt: date('terms_accepted_at'),
+  /** Vide = e-mail pas confirmé → ne peut ni demander, ni proposer. */
+  emailVerifiedAt: date('email_verified_at'),
+  /** Rempli = compte suspendu par un admin. */
+  blockedAt: date('blocked_at'),
   createdAt: createdAt(),
 });
 
-export const AUTH_TOKEN_PURPOSES = ['verify-email', 'reset-password'] as const;
+// ─── Liens envoyés par e-mail (lib/tokens.ts) ───
+
+const AUTH_TOKEN_PURPOSES = ['verify-email', 'reset-password'] as const;
 export type AuthTokenPurpose = (typeof AUTH_TOKEN_PURPOSES)[number];
 
-/**
- * Jetons à usage unique envoyés par e-mail (confirmation d'adresse, mot de passe oublié).
- * Seule l'empreinte SHA-256 du jeton est stockée : une fuite de la base ne permet pas de les réutiliser.
- */
 export const authTokens = sqliteTable(
   'auth_tokens',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     userId: integer('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     purpose: text('purpose', { enum: AUTH_TOKEN_PURPOSES }).notNull(),
+    /** Empreinte du jeton, jamais le jeton lui-même. */
     tokenHash: text('token_hash').notNull().unique(),
-    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: date('expires_at').notNull(),
     createdAt: createdAt(),
   },
   (t) => [index('auth_tokens_user_idx').on(t.userId)],
 );
 
-/**
- * Compteurs de la limitation des tentatives (connexion, inscription, messages, assistant).
- * Stockés dans la base pour fonctionner aussi quand le site tourne sur plusieurs instances.
- */
+// ─── Compteurs anti-abus (lib/rate-limit.ts) ───
+
 export const rateLimits = sqliteTable('rate_limits', {
+  /** Exemple : « booking:12 » = propositions du membre n° 12. */
   key: text('key').primaryKey(),
   count: integer('count').notNull(),
+  /** Heure de remise à zéro, en millisecondes. */
   resetAt: integer('reset_at').notNull(),
 });
+
+// ─── Demandes d'aide ───
 
 export const requests = sqliteTable(
   'requests',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     clientId: integer('client_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -97,6 +104,7 @@ export const requests = sqliteTable(
     description: text('description').notNull(),
     category: text('category', { enum: CATEGORY_KEYS }).notNull(),
     availability: text('availability'),
+    // Lieu recopié du profil du demandeur.
     neighborhood: text('neighborhood').notNull(),
     city: text('city').notNull(),
     cityCode: text('city_code'),
@@ -106,17 +114,19 @@ export const requests = sqliteTable(
   (t) => [index('requests_status_idx').on(t.status), index('requests_client_idx').on(t.clientId)],
 );
 
+// ─── Rendez-vous (proposés par un aidant pour une demande) ───
+
 export const bookings = sqliteTable(
   'bookings',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     requestId: integer('request_id')
       .notNull()
       .references(() => requests.id, { onDelete: 'cascade' }),
     helperId: integer('helper_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    scheduledAt: integer('scheduled_at', { mode: 'timestamp_ms' }).notNull(),
+    scheduledAt: date('scheduled_at').notNull(),
     durationMin: integer('duration_min').notNull().default(60),
     note: text('note'),
     status: text('status', { enum: BOOKING_STATUSES }).notNull().default('pending'),
@@ -125,10 +135,13 @@ export const bookings = sqliteTable(
   (t) => [index('bookings_request_idx').on(t.requestId), index('bookings_helper_idx').on(t.helperId)],
 );
 
+// ─── Messagerie ───
+
+/** Une seule conversation par demande et par aidant. */
 export const conversations = sqliteTable(
   'conversations',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     requestId: integer('request_id')
       .notNull()
       .references(() => requests.id, { onDelete: 'cascade' }),
@@ -150,7 +163,7 @@ export const conversations = sqliteTable(
 export const messages = sqliteTable(
   'messages',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     conversationId: integer('conversation_id')
       .notNull()
       .references(() => conversations.id, { onDelete: 'cascade' }),
@@ -158,17 +171,20 @@ export const messages = sqliteTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     body: text('body').notNull(),
-    readAt: integer('read_at', { mode: 'timestamp_ms' }),
+    /** Vide = pas encore lu. */
+    readAt: date('read_at'),
     createdAt: createdAt(),
   },
   (t) => [index('messages_conversation_idx').on(t.conversationId)],
 );
 
-/** Avis laissé par le demandeur après une intervention effectuée (un seul par rendez-vous). */
+// ─── Avis ───
+
+/** Un seul avis par rendez-vous, laissé par le demandeur. */
 export const reviews = sqliteTable(
   'reviews',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     bookingId: integer('booking_id')
       .notNull()
       .unique()
@@ -181,24 +197,21 @@ export const reviews = sqliteTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     rating: integer('rating').notNull(),
     comment: text('comment'),
-    /** Compliments cochés par l'auteur : clés de REVIEW_TAGS séparées par des virgules. */
+    /** Compliments : « patient,ponctuel » (lib/review-tags.ts). */
     tags: text('tags'),
-    /** Réponse de l'aidant, visible sous l'avis. */
+    /** Réponse publique de l'aidant. */
     reply: text('reply'),
-    repliedAt: integer('replied_at', { mode: 'timestamp_ms' }),
+    repliedAt: date('replied_at'),
     createdAt: createdAt(),
   },
   (t) => [index('reviews_helper_idx').on(t.helperId)],
 );
 
-/**
- * Photos jointes à un avis, stockées dans la base (pas de disque persistant chez l'hébergeur).
- * Ne jamais sélectionner `data` dans une liste : les images sont servies par /api/photos/[id].
- */
+/** Photos des avis. `data` est lourd : ne jamais le lire dans une liste, seulement dans /api/photos/[id]. */
 export const reviewPhotos = sqliteTable(
   'review_photos',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: id(),
     reviewId: integer('review_id')
       .notNull()
       .references(() => reviews.id, { onDelete: 'cascade' }),
@@ -209,16 +222,7 @@ export const reviewPhotos = sqliteTable(
   (t) => [index('review_photos_review_idx').on(t.reviewId)],
 );
 
-export const reviewsRelations = relations(reviews, ({ one, many }) => ({
-  booking: one(bookings, { fields: [reviews.bookingId], references: [bookings.id] }),
-  author: one(users, { fields: [reviews.authorId], references: [users.id] }),
-  helper: one(users, { fields: [reviews.helperId], references: [users.id] }),
-  photos: many(reviewPhotos),
-}));
-
-export const reviewPhotosRelations = relations(reviewPhotos, ({ one }) => ({
-  review: one(reviews, { fields: [reviewPhotos.reviewId], references: [reviews.id] }),
-}));
+// ─── Liens entre les tables (permet `with: { helper: true }` dans les requêtes) ───
 
 export const requestsRelations = relations(requests, ({ one, many }) => ({
   client: one(users, { fields: [requests.clientId], references: [users.id] }),
@@ -242,6 +246,19 @@ export const messagesRelations = relations(messages, ({ one }) => ({
   conversation: one(conversations, { fields: [messages.conversationId], references: [conversations.id] }),
   sender: one(users, { fields: [messages.senderId], references: [users.id] }),
 }));
+
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
+  booking: one(bookings, { fields: [reviews.bookingId], references: [bookings.id] }),
+  author: one(users, { fields: [reviews.authorId], references: [users.id] }),
+  helper: one(users, { fields: [reviews.helperId], references: [users.id] }),
+  photos: many(reviewPhotos),
+}));
+
+export const reviewPhotosRelations = relations(reviewPhotos, ({ one }) => ({
+  review: one(reviews, { fields: [reviewPhotos.reviewId], references: [reviews.id] }),
+}));
+
+// ─── Types d'une ligne ───
 
 export type User = typeof users.$inferSelect;
 export type Request = typeof requests.$inferSelect;

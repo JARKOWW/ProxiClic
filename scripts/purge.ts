@@ -1,15 +1,9 @@
+// npm run db:purge : efface les données trop vieilles (règles dans src/lib/purge.ts).
 import './load-env';
+import { runPurge } from '../src/lib/purge';
+import { run } from './run';
 
-/** Purge des données arrivées au bout de leur durée de conservation (voir src/lib/purge.ts). */
-async function main() {
-  const { client } = await import('../src/db');
-  const { runPurge } = await import('../src/lib/purge');
-  const result = await runPurge();
-  client.close();
-  console.log(`✔ Purge terminée : ${result.accounts} compte(s) et ${result.requests} demande(s) annulée(s) supprimés.`);
-}
-
-main().catch((error) => {
-  console.error('✖ Échec de la purge :', error);
-  process.exit(1);
+run(async () => {
+  const { accounts, requests } = await runPurge();
+  console.log(`✔ Purge terminée : ${accounts} compte(s) et ${requests} demande(s) annulée(s) supprimés.`);
 });

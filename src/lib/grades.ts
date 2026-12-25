@@ -1,4 +1,4 @@
-/** Grades des aidants, attribués selon le nombre d'interventions effectuées. */
+// Grades des aidants, selon le nombre de visites effectuées. Changer un seuil = changer `min`.
 export const GRADES = [
   { min: 0, name: 'Nouvel aidant', icon: '🌱', description: 'Vient de rejoindre Proxi’Clic' },
   { min: 1, name: 'Voisin serviable', icon: '🤝', description: 'Dès la 1re intervention effectuée' },
@@ -9,12 +9,13 @@ export const GRADES = [
 
 export type Grade = (typeof GRADES)[number];
 
+/** Grade actuel : le plus haut seuil atteint. */
 export function gradeFor(completed: number): Grade {
-  return [...GRADES].reverse().find((grade) => completed >= grade.min) ?? GRADES[0];
+  return GRADES.findLast((grade) => completed >= grade.min) ?? GRADES[0];
 }
 
-/** Grade suivant et nombre d'interventions restantes, ou null au sommet. */
+/** Grade suivant et visites restantes. null = déjà au sommet. */
 export function nextGrade(completed: number): { grade: Grade; remaining: number } | null {
-  const grade = GRADES.find((g) => g.min > completed);
+  const grade = GRADES.find((candidate) => candidate.min > completed);
   return grade ? { grade, remaining: grade.min - completed } : null;
 }

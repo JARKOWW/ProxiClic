@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ContactEmail, LegalPage, LegalSection } from '@/components/LegalPage';
+import { ContactEmail, LegalPage, LegalSection } from '@/components/layout/LegalPage';
 import { ADDRESS_DAYS_AFTER_VISIT } from '@/lib/address';
 import { legalInfo, MISSING, RETENTION } from '@/lib/legal';
 
 export const metadata: Metadata = { title: 'Politique de confidentialité' };
 
+/** Tableau « Quelles données, pour quoi faire ? ». Nouvelle donnée collectée → nouvelle ligne ici. */
 const DATA = [
   {
     what: 'Compte : prénom, nom, adresse e-mail, mot de passe (chiffré, jamais lisible), type de compte, quartier, ville, code postal, date de naissance, et si vous les indiquez : téléphone, présentation, compétences',
@@ -44,6 +45,7 @@ const DATA = [
   },
 ];
 
+/** Politique de confidentialité. Durées : lib/legal.ts (RETENTION). */
 export default function PrivacyPage() {
   const info = legalInfo();
   const contact = <ContactEmail email={info.contactEmail} configured={info.contactConfigured} />;
@@ -54,8 +56,8 @@ export default function PrivacyPage() {
       intro={
         <p>
           Cette page explique quelles données Proxi’Clic collecte, pourquoi, combien de temps elles sont gardées et
-          comment exercer vos droits, conformément au Règlement général sur la protection des données (RGPD) et à la
-          loi Informatique et Libertés.
+          comment exercer vos droits, conformément au Règlement général sur la protection des données (RGPD) et à la loi
+          Informatique et Libertés.
         </p>
       }
     >
@@ -98,16 +100,23 @@ export default function PrivacyPage() {
       <LegalSection id="visibilite" title="Qui voit quoi ?">
         <ul className="list-disc space-y-2 pl-6">
           <li>
-            Les autres membres voient uniquement votre prénom, l’initiale de votre nom, votre quartier, votre ville, votre
-            présentation et, pour les aidants, leurs compétences, leurs avis et leur grade.
+            Les autres membres voient uniquement votre prénom, l’initiale de votre nom, votre quartier, votre ville,
+            votre présentation et, pour les aidants, leurs compétences, leurs avis et leur grade.
           </li>
           <li>Votre numéro de téléphone n’est communiqué qu’à la personne avec qui un rendez-vous est confirmé.</li>
           <li>
-            Votre adresse n’est montrée qu’à l’aidant dont vous avez accepté le rendez-vous. Il ne la voit plus dès que le
-            rendez-vous est annulé ou marqué comme effectué, et au plus tard {ADDRESS_DAYS_AFTER_VISIT} jours après sa date.
+            Votre adresse n’est montrée qu’à l’aidant dont vous avez accepté le rendez-vous. Il ne la voit plus dès que
+            le rendez-vous est annulé ou marqué comme effectué, et au plus tard {ADDRESS_DAYS_AFTER_VISIT} jours après
+            sa date.
           </li>
-          <li>Votre adresse e-mail, votre nom complet et votre date de naissance ne sont jamais montrés aux autres membres.</li>
-          <li>Les avis et leurs photos sont publics : ne mettez pas de photo où l’on peut vous reconnaître ou lire une adresse.</li>
+          <li>
+            Votre adresse e-mail, votre nom complet et votre date de naissance ne sont jamais montrés aux autres
+            membres.
+          </li>
+          <li>
+            Les avis et leurs photos sont publics : ne mettez pas de photo où l’on peut vous reconnaître ou lire une
+            adresse.
+          </li>
         </ul>
       </LegalSection>
 
@@ -121,10 +130,10 @@ export default function PrivacyPage() {
           </li>
           {info.tursoLocation && (
             <li>
-              <strong>Base de données</strong> : Turso, un service de Supabase Pte. Ltd. (65 Chulia Street #38-02/03, OCBC
-              Centre, Singapour 049513). Toutes les données décrites plus haut y sont enregistrées, y compris vos messages,
-              votre adresse et les photos des avis, sauf les questions posées à l’assistant. Lieu de stockage :{' '}
-              {info.tursoLocation}. Supabase est établie hors de l’Union européenne.{' '}
+              <strong>Base de données</strong> : Turso, un service de Supabase Pte. Ltd. (65 Chulia Street #38-02/03,
+              OCBC Centre, Singapour 049513). Toutes les données décrites plus haut y sont enregistrées, y compris vos
+              messages, votre adresse et les photos des avis, sauf les questions posées à l’assistant. Lieu de stockage
+              : {info.tursoLocation}. Supabase est établie hors de l’Union européenne.{' '}
               {info.tursoDpa
                 ? 'Tout accès à vos données depuis un autre pays est encadré par les clauses contractuelles types de la Commission européenne, prévues dans son accord de traitement des données.'
                 : `Garanties prévues pour les transferts : ${MISSING}.`}
@@ -136,30 +145,36 @@ export default function PrivacyPage() {
             sont transmis ; les données restent dans l’Union européenne.
           </li>
           <li>
-            <strong>Assistant automatique (IA)</strong> : les questions posées à l’assistant « Une question ? » sont envoyées
-            à Groq Inc. (États-Unis), qui génère la réponse. Les adresses e-mail, numéros de téléphone et longues suites de
-            chiffres sont masqués avant l’envoi. Groq ne conserve pas les questions au-delà du traitement lorsque l’option
-            « Zero Data Retention » est activée ; sinon, elles peuvent être gardées jusqu’à 30 jours pour la sécurité de son
-            service. Le transfert est encadré par les clauses contractuelles types de la Commission européenne. N’écrivez
-            jamais de données personnelles dans l’assistant.
+            <strong>Assistant automatique (IA)</strong> : les questions posées à l’assistant « Une question ? » sont
+            envoyées à Groq Inc. (États-Unis), qui génère la réponse. Les adresses e-mail, numéros de téléphone et
+            longues suites de chiffres sont masqués avant l’envoi. Groq ne conserve pas les questions au-delà du
+            traitement lorsque l’option « Zero Data Retention » est activée ; sinon, elles peuvent être gardées jusqu’à
+            30 jours pour la sécurité de son service. Le transfert est encadré par les clauses contractuelles types de
+            la Commission européenne. N’écrivez jamais de données personnelles dans l’assistant.
           </li>
         </ul>
       </LegalSection>
 
       <LegalSection id="durees" title="Combien de temps vos données sont-elles gardées ?">
         <ul className="list-disc space-y-2 pl-6">
-          <li>Compte et données associées : tant que le compte existe. Vous pouvez le supprimer à tout moment depuis « Mon profil ».</li>
           <li>
-            Compte inactif (aucune connexion pendant {RETENTION.inactiveAccountYears} ans) : supprimé automatiquement, avec
-            toutes ses données.
+            Compte et données associées : tant que le compte existe. Vous pouvez le supprimer à tout moment depuis « Mon
+            profil ».
           </li>
           <li>
-            Compte dont l’adresse e-mail n’a jamais été confirmée : supprimé {RETENTION.unverifiedAccountDays} jours après
-            l’inscription.
+            Compte inactif (aucune connexion pendant {RETENTION.inactiveAccountYears} ans) : supprimé automatiquement,
+            avec toutes ses données.
+          </li>
+          <li>
+            Compte dont l’adresse e-mail n’a jamais été confirmée : supprimé {RETENTION.unverifiedAccountDays} jours
+            après l’inscription.
           </li>
           <li>Demandes annulées : supprimées {RETENTION.cancelledRequestMonths} mois après leur publication.</li>
           <li>Liens envoyés par e-mail : valables 1 heure (mot de passe) ou 7 jours (confirmation), puis effacés.</li>
-          <li>Compteurs de tentatives de connexion (adresse IP, e-mail) : effacés au plus tard une heure après la dernière tentative.</li>
+          <li>
+            Compteurs de tentatives de connexion (adresse IP, e-mail) : effacés au plus tard une heure après la dernière
+            tentative.
+          </li>
           <li>Sauvegardes : écrasées en 30 jours au plus, ce qui efface aussi les comptes supprimés.</li>
         </ul>
       </LegalSection>
@@ -174,9 +189,17 @@ export default function PrivacyPage() {
             </Link>
             .
           </li>
-          <li><strong>Rectification</strong> : modifiez votre profil à tout moment.</li>
-          <li><strong>Effacement</strong> : bouton « Supprimer mon compte » dans Mon profil. La suppression est immédiate et définitive.</li>
-          <li><strong>Opposition et limitation</strong>, et directives sur le sort de vos données après votre décès : écrivez à {contact}.</li>
+          <li>
+            <strong>Rectification</strong> : modifiez votre profil à tout moment.
+          </li>
+          <li>
+            <strong>Effacement</strong> : bouton « Supprimer mon compte » dans Mon profil. La suppression est immédiate
+            et définitive.
+          </li>
+          <li>
+            <strong>Opposition et limitation</strong>, et directives sur le sort de vos données après votre décès :
+            écrivez à {contact}.
+          </li>
         </ul>
         <p>
           Nous répondons dans un délai d’un mois. Si vous estimez que vos droits ne sont pas respectés, vous pouvez
@@ -192,17 +215,18 @@ export default function PrivacyPage() {
         <p>
           Connexion chiffrée (HTTPS), mots de passe chiffrés avec bcrypt, limitation des tentatives de connexion,
           déconnexion de tous les appareils lors d’un changement de mot de passe, session révoquée à la déconnexion,
-          métadonnées (dont la position GPS) retirées des photos, accès de chaque membre limité à ses
-          propres conversations et rendez-vous, sauvegardes chiffrées.
+          métadonnées (dont la position GPS) retirées des photos, accès de chaque membre limité à ses propres
+          conversations et rendez-vous, sauvegardes chiffrées.
         </p>
       </LegalSection>
 
       <LegalSection id="cookies" title="Cookies">
         <p>
-          Le site dépose un seul cookie, <code>proxitech_session</code>, qui garde votre connexion pendant 7 jours au plus.
-          Il est strictement nécessaire au fonctionnement du service et n’exige donc pas votre consentement (article 82 de
-          la loi Informatique et Libertés). Aucun cookie publicitaire ni de mesure d’audience n’est utilisé. Les polices
-          d’écriture sont hébergées sur nos serveurs : votre navigateur ne contacte aucun service tiers.
+          Le site dépose un seul cookie, <code>proxitech_session</code>, qui garde votre connexion pendant 7 jours au
+          plus. Il est strictement nécessaire au fonctionnement du service et n’exige donc pas votre consentement
+          (article 82 de la loi Informatique et Libertés). Aucun cookie publicitaire ni de mesure d’audience n’est
+          utilisé. Les polices d’écriture sont hébergées sur nos serveurs : votre navigateur ne contacte aucun service
+          tiers.
         </p>
       </LegalSection>
     </LegalPage>

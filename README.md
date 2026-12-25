@@ -4,6 +4,8 @@ Neighbourhood tech-support platform. Tech-savvy young helpers (*aidants*) assist
 
 The whole interface, its notifications and the sample data are in French.
 
+**Developers: start with [`GUIDE-DEV.md`](GUIDE-DEV.md)** (French): how the code is organised, which file to edit for what, rules to keep.
+
 ## Stack
 
 | Layer | Choice |
@@ -28,7 +30,7 @@ npm run dev                   # http://localhost:3000
 
 ### Demo accounts
 
-Every seeded account shares one password, taken from `SEED_PASSWORD` in `.env`. If it is empty, `npm run db:seed` generates a random one. Either way, the seed script prints the password and two handy accounts (a demandeuse and an aidant) when it finishes. The account list lives in `scripts/seed.ts`. All sample members live in Lyon.
+Every seeded account shares one password, taken from `SEED_PASSWORD` in `.env`. If it is empty, `npm run db:seed` generates a random one. Either way, the seed script prints the password and two handy accounts (a demandeuse and an aidant) when it finishes. The account list lives in `scripts/demo/data.ts`. All sample members live in Lyon.
 
 ## Environment variables
 
@@ -68,6 +70,7 @@ Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `n
 | `npm run dev` | Development server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run typecheck` | TypeScript check |
+| `npm run format` | Formats the code with Prettier |
 
 ## Features
 
@@ -99,7 +102,7 @@ Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `n
 - Live figures from the database, top helpers, latest reviews, the grade ladder, recent open requests (no personal data), FAQ and safety advice.
 
 **Branding**
-- `public/logo-proxiclic.png` is the official logo (its emblem is cropped into the browser icons `src/app/icon.png` and `src/app/apple-icon.png`). `src/components/Logo.tsx` holds a vector version of the emblem for the header.
+- `public/logo-proxiclic.png` is the official logo (its emblem is cropped into the browser icons `src/app/icon.png` and `src/app/apple-icon.png`). `src/components/layout/Logo.tsx` holds a vector version of the emblem for the header.
 
 All appointment times are entered and displayed in the Europe/Paris time zone, wherever the server runs.
 
@@ -107,21 +110,21 @@ All appointment times are entered and displayed in the Europe/Paris time zone, w
 
 ```
 drizzle/                  SQL migrations (generated)
-scripts/                  migrate, seed and reset scripts (seed-photos/: fictional demo images)
+scripts/                  database commands (npm run db:…); demo/ holds the sample data and fictional images
 src/
-  actions/                Server Actions: auth, profile, requests, bookings, messages
+  actions/                Server Actions, everything that writes: auth, account, profile, requests, bookings, messages, reviews, admin
   app/
-    (auth)/               connexion, inscription
-    (app)/                signed-in area: demandes, mes-demandes, rendez-vous, messages, profil
-    api/conversations/    JSON endpoint polled by the chat window
-    api/communes/         cities of a postcode, for the sign-up and profile forms
-    api/photos/           serves review photos from the database
+    (auth)/               connexion, inscription, forgotten password
+    (app)/                signed-in area: demandes, mes-demandes, rendez-vous, messages, profil, admin
+    (simple)/             simplified view for clients: mon-espace, mon-compte
     aidants/[id]/         public helper profile with all reviews
+    api/                  JSON endpoints: chat polling, unread count, cities, photos, assistant, data export, daily purge
     page.tsx              public landing page
-  components/             UI components (forms, booking dialog, chat window, header…)
+  components/             UI, one folder per topic (ui, layout, home, account, requests, bookings, messages, reviews, simple…)
   data/                   official list of French municipalities (Etalab, MIT), rebuilt with scripts/build-communes.ts
   db/                     Drizzle schema and database client
-  lib/                    auth, session, validation schemas, formatting, constants, rate limiting
+  lib/                    queries, business rules and helpers: auth, session, validation, formatting, constants, rate limiting
+  proxy.ts                Content-Security-Policy
 ```
 
 ## Security
@@ -155,7 +158,7 @@ See `DEPLOIEMENT.md` (French) for the production checklist: Vercel, Contabo VPS,
 
 Designed for senior users and WCAG 2.1 AA, with AAA contrast for body text:
 
-- 18 px base font size, Atkinson Hyperlegible typeface, generous line height.
+- 18 px base font size for visitors and *demandeurs* (16 px for helpers), Atkinson Hyperlegible typeface, generous line height.
 - Buttons, links and form controls are at least 48 px tall.
 - Brand palette: burgundy `#8B0000` for primary actions (about 10:1 on white), soft pink `#FADADD` for surfaces, near-black text on light backgrounds.
 - Status is never conveyed by colour alone: badges and notices always carry a text label.

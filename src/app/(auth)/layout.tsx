@@ -1,7 +1,10 @@
 import { redirect } from 'next/navigation';
-import { Footer, Header } from '@/components/Header';
-import { getCurrentUser, homeFor } from '@/lib/auth';
+import { Footer } from '@/components/layout/Footer';
+import { Header } from '@/components/layout/Header';
+import { getCurrentUser } from '@/lib/auth';
+import { homeFor } from '@/lib/navigation';
 
+/** Pages connexion, inscription, mot de passe. Déjà connecté → renvoyé chez lui. */
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (user) redirect(homeFor(user));

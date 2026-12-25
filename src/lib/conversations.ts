@@ -1,8 +1,20 @@
-import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
+// Messagerie : une conversation = une demande + un aidant.
+import { and, asc, desc, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { conversations, messages } from '@/db/schema';
 
-/** Renvoie l'identifiant de la conversation entre un aidant et le demandeur d'une annonce, en la créant si besoin. */
+/** Message prêt pour le navigateur (la date devient du texte). */
+export type ChatMessage = { id: number; senderId: number; body: string; createdAt: string };
+
+/** Conversations où le membre participe, d'un côté ou de l'autre. */
+const isParticipant = (userId: number) => or(eq(conversations.clientId, userId), eq(conversations.helperId, userId));
+
+/** Messages reçus par le membre et pas encore lus. */
+const isUnreadBy = (userId: number) => and(ne(messages.senderId, userId), isNull(messages.readAt));
+
+// ─── Une conversation ───
+
+/** Trouve la conversation d'une demande avec un aidant, ou la crée. Renvoie son numéro. */
 export async function getOrCreateConversation(requestId: number, clientId: number, helperId: number): Promise<number> {
   await db.insert(conversations).values({ requestId, clientId, helperId }).onConflictDoNothing();
   const row = await db.query.conversations.findFirst({
@@ -12,46 +24,69 @@ export async function getOrCreateConversation(requestId: number, clientId: numbe
   return row!.id;
 }
 
-/** Conversation dont l'utilisateur est l'un des deux participants, sinon undefined. */
+/** Conversation demandée, seulement si le membre y participe. Sinon undefined. */
 export function findConversationFor(conversationId: number, userId: number) {
   return db.query.conversations.findFirst({
-    where: and(
-      eq(conversations.id, conversationId),
-      or(eq(conversations.clientId, userId), eq(conversations.helperId, userId)),
-    ),
+    where: and(eq(conversations.id, conversationId), isParticipant(userId)),
     with: { client: true, helper: true, request: true },
   });
 }
+
+/** Messages d'une conversation, du plus ancien au plus récent. `afterId` : seulement les nouveaux. */
+export async function listMessages(conversationId: number, afterId = 0): Promise<ChatMessage[]> {
+  const rows = await db
+    .select({ id: messages.id, senderId: messages.senderId, body: messages.body, createdAt: messages.createdAt })
+    .from(messages)
+    .where(and(eq(messages.conversationId, conversationId), gt(messages.id, afterId)))
+    .orderBy(asc(messages.id));
+  return rows.map(toChatMessage);
+}
+
+/** Ajoute un message. */
+export async function postMessage(conversationId: number, senderId: number, body: string): Promise<ChatMessage> {
+  const [row] = await db.insert(messages).values({ conversationId, senderId, body }).returning();
+  return toChatMessage(row);
+}
+
+const toChatMessage = (row: { id: number; senderId: number; body: string; createdAt: Date }): ChatMessage => ({
+  id: row.id,
+  senderId: row.senderId,
+  body: row.body,
+  createdAt: row.createdAt.toISOString(),
+});
+
+// ─── Lu / non lu ───
 
 export async function markConversationRead(conversationId: number, userId: number): Promise<void> {
   await db
     .update(messages)
     .set({ readAt: new Date() })
-    .where(and(eq(messages.conversationId, conversationId), ne(messages.senderId, userId), isNull(messages.readAt)));
+    .where(and(eq(messages.conversationId, conversationId), isUnreadBy(userId)));
 }
 
-/** Nombre de messages non lus par conversation pour un utilisateur. */
+/** Messages non lus, conversation par conversation : numéro → nombre. */
 export async function unreadByConversation(userId: number): Promise<Map<number, number>> {
   const rows = await db
     .select({ conversationId: messages.conversationId, count: sql<number>`count(*)` })
     .from(messages)
     .innerJoin(conversations, eq(conversations.id, messages.conversationId))
-    .where(
-      and(
-        or(eq(conversations.clientId, userId), eq(conversations.helperId, userId)),
-        ne(messages.senderId, userId),
-        isNull(messages.readAt),
-      ),
-    )
+    .where(and(isParticipant(userId), isUnreadBy(userId)))
     .groupBy(messages.conversationId);
-  return new Map(rows.map((r) => [r.conversationId, Number(r.count)]));
+  return new Map(rows.map((row) => [row.conversationId, Number(row.count)]));
 }
 
-/** Conversations d'un utilisateur, la plus récente en premier, avec dernier message et nombre de non lus. */
+/** Total des messages non lus (pastille du menu). */
+export async function unreadTotal(userId: number): Promise<number> {
+  return [...(await unreadByConversation(userId)).values()].reduce((sum, count) => sum + count, 0);
+}
+
+// ─── Liste des conversations ───
+
+/** Conversations d'un membre, la plus récente en premier, avec le dernier message et les non lus. */
 export async function listConversations(userId: number) {
   const [rows, unread] = await Promise.all([
     db.query.conversations.findMany({
-      where: or(eq(conversations.clientId, userId), eq(conversations.helperId, userId)),
+      where: isParticipant(userId),
       with: {
         client: true,
         helper: true,

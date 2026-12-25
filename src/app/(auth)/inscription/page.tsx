@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
-import { RegisterForm } from '@/components/AuthForms';
-import { ROLES, type Role } from '@/lib/constants';
+import { RegisterForm } from '@/components/account/RegisterForm';
+import { ROLES } from '@/lib/constants';
 
 export const metadata: Metadata = { title: 'Créer un compte' };
 
+/** ?role=client ou ?role=helper : rôle déjà coché. */
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role } = await searchParams;
-  const defaultRole = (ROLES as readonly string[]).includes(role ?? '') ? (role as Role) : undefined;
+  const defaultRole = ROLES.find((value) => value === role);
 
   return (
     <>

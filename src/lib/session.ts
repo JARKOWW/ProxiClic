@@ -1,8 +1,12 @@
-import { SignJWT, jwtVerify } from 'jose';
+// Session = jeton signé, rangé dans un cookie que le JavaScript de la page ne peut pas lire.
+import { jwtVerify, SignJWT } from 'jose';
 import { cookies } from 'next/headers';
 
 const COOKIE_NAME = 'proxitech_session';
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 jours
+const MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // 7 jours
+
+/** `version` = users.session_version. On l'augmente en base → tous les anciens jetons sont morts. */
+type Session = { userId: number; version: number };
 
 function secretKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
@@ -12,12 +16,7 @@ function secretKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export type SessionPayload = { userId: number; version: number };
-
-/**
- * Crée un jeton signé et le dépose dans un cookie HttpOnly.
- * `version` reprend users.session_version : l'augmenter côté base invalide tous les jetons existants.
- */
+/** Connecte : crée le jeton et pose le cookie. */
 export async function createSession(userId: number, version: number): Promise<void> {
   const token = await new SignJWT({ v: version })
     .setProtectedHeader({ alg: 'HS256' })
@@ -35,8 +34,8 @@ export async function createSession(userId: number, version: number): Promise<vo
   });
 }
 
-/** Renvoie l'utilisateur et la version de session du jeton, ou null si la session est absente ou invalide. */
-export async function readSession(): Promise<SessionPayload | null> {
+/** Lit le cookie. Absent, expiré ou falsifié → null. */
+export async function readSession(): Promise<Session | null> {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
@@ -49,6 +48,7 @@ export async function readSession(): Promise<SessionPayload | null> {
   }
 }
 
+/** Déconnecte : retire le cookie. */
 export async function destroySession(): Promise<void> {
   (await cookies()).delete(COOKIE_NAME);
 }

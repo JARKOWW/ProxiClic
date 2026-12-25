@@ -8,6 +8,7 @@
     "build": "npm run db:migrate && tsx scripts/seed-if-empty.ts && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
@@ -35,6 +36,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

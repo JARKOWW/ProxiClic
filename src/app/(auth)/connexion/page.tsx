@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LoginForm } from '@/components/AuthForms';
+import { LoginForm } from '@/components/account/LoginForm';
 
 export const metadata: Metadata = { title: 'Connexion' };
 
