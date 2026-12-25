@@ -1,24 +1,14 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { askGroq, maskPersonalData } from '@/lib/assistant-ai';
+import { askGroq, maskPersonalData, recentMessages } from '@/lib/assistant-ai';
 import { FALLBACK_ANSWER, findAnswer } from '@/lib/assistant-knowledge';
 import { TEXT_MAX } from '@/lib/constants';
 import { clientIp, sameOrigin } from '@/lib/http';
 import { rateLimit } from '@/lib/rate-limit';
 
-/** 10 questions + 10 réponses. */
-const MAX_MESSAGES = 20;
-
+/** Toute la discussion, la nouvelle question en dernier. Ici, pas de limite de longueur : `recentMessages` raccourcit. */
 const bodySchema = z.object({
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.string().trim().min(1).max(TEXT_MAX.assistantQuestion),
-      }),
-    )
-    .min(1)
-    .max(MAX_MESSAGES),
+  messages: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1) })).min(1),
 });
 
 const reply = (answer: string, source: 'ai' | 'faq' | 'limit' | 'error', status = 200) =>
@@ -35,9 +25,16 @@ export async function POST(request: Request) {
   }
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return reply('Votre question est vide ou trop longue.', 'error', 400);
+  const last = parsed.data?.messages.at(-1);
+  // Seule la nouvelle question peut être refusée, jamais une ancienne réponse trop longue.
+  if (!parsed.success || last?.role !== 'user' || last.content.length > TEXT_MAX.assistantQuestion) {
+    return reply('Votre question est vide ou trop longue.', 'error', 400);
+  }
 
-  const messages = parsed.data.messages.map((message) => ({ ...message, content: maskPersonalData(message.content) }));
+  const messages = recentMessages(parsed.data.messages).map((message) => ({
+    ...message,
+    content: maskPersonalData(message.content),
+  }));
 
   // 2. Avec l'IA, si la clé existe et que le quota du jour n'est pas atteint.
   const apiKey = process.env.GROQ_API_KEY;

@@ -137,7 +137,7 @@ src/
 - Passwords need 12 characters including a letter and a digit (CNIL recommendation 2022-100).
 - Session tokens carry `users.session_version`: changing the password bumps it and signs out every other device.
 - Server Actions are protected against cross-site requests by Next.js' origin check. `src/proxy.ts` sets a nonce-based Content-Security-Policy; `next.config.ts` sets HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
-- The assistant route rejects cross-site calls, masks e-mails, phone numbers and long digit sequences before calling Groq, and caps Groq calls per day (`GROQ_DAILY_LIMIT`).
+- The assistant route rejects cross-site calls, masks e-mails, phone numbers and long digit sequences before calling Groq, sends only the question and the last 5 exchanges, and caps Groq calls per day (`GROQ_DAILY_LIMIT`).
 
 ### Legal and privacy (RGPD)
 
