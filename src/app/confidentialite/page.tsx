@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactEmail, LegalPage, LegalSection } from '@/components/LegalPage';
 import { ADDRESS_DAYS_AFTER_VISIT } from '@/lib/address';
-import { legalInfo, RETENTION } from '@/lib/legal';
+import { legalInfo, MISSING, RETENTION } from '@/lib/legal';
 
 export const metadata: Metadata = { title: 'Politique de confidentialité' };
 
@@ -119,6 +119,17 @@ export default function PrivacyPage() {
               ' Vercel est une société américaine : le transfert est encadré par les clauses contractuelles types de la Commission européenne prévues dans l’accord de traitement des données de Vercel. Les serveurs du site sont configurés dans la région de Paris.'}
             {info.hostKey === 'contabo' && ' Les données sont stockées dans l’Union européenne.'}
           </li>
+          {info.tursoLocation && (
+            <li>
+              <strong>Base de données</strong> : Turso, un service de Supabase Pte. Ltd. (65 Chulia Street #38-02/03, OCBC
+              Centre, Singapour 049513). Toutes les données décrites plus haut y sont enregistrées, y compris vos messages,
+              votre adresse et les photos des avis, sauf les questions posées à l’assistant. Lieu de stockage :{' '}
+              {info.tursoLocation}. Supabase est établie hors de l’Union européenne.{' '}
+              {info.tursoDpa
+                ? 'Tout accès à vos données depuis un autre pays est encadré par les clauses contractuelles types de la Commission européenne, prévues dans son accord de traitement des données.'
+                : `Garanties prévues pour les transferts : ${MISSING}.`}
+            </li>
+          )}
           <li>
             <strong>Envoi des e-mails</strong> (confirmation de l’adresse, mot de passe oublié) : Brevo (Sendinblue SAS,
             106 boulevard Haussmann, 75008 Paris). Seuls votre adresse e-mail, votre prénom et le contenu du message lui
