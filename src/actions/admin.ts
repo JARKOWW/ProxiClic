@@ -1,10 +1,10 @@
 'use server';
-// Modération (page /admin) : suspendre, réactiver, supprimer un compte, un avis ou une demande.
+// Modération (page /admin) : comptes, avis, demandes, signalements.
 
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
-import { bookings, requests, users } from '@/db/schema';
+import { bookings, reports, requests, users } from '@/db/schema';
 import { deleteAccountData } from '@/lib/account';
 import { isAdmin, requireAdmin } from '@/lib/auth';
 import { deleteReviews } from '@/lib/cascade';
@@ -107,5 +107,23 @@ export async function adminCancelRequest(requestId: number): Promise<void> {
 
   await db.transaction((tx) => cancelActiveRequests(tx, eq(requests.id, id.data)));
   audit(admin, 'retrait de la demande', id.data);
+  refreshPages();
+}
+
+// ─── Signalements ───
+
+/** « Marquer comme traité ». Effacé plus tard par lib/purge.ts. */
+export async function closeReport(reportId: number): Promise<void> {
+  const admin = await requireAdmin();
+  const id = idSchema.safeParse(reportId);
+  if (!id.success) return;
+
+  const closed = await db
+    .update(reports)
+    .set({ handledAt: new Date() })
+    .where(and(eq(reports.id, id.data), isNull(reports.handledAt)))
+    .returning({ id: reports.id });
+  if (closed.length === 0) return;
+  audit(admin, 'traitement du signalement', id.data);
   refreshPages();
 }

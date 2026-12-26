@@ -2,7 +2,7 @@
 // Lancé par Vercel (/api/cron/purge) ou à la main (npm run db:purge).
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { authTokens, rateLimits, requests, users } from '@/db/schema';
+import { authTokens, rateLimits, reports, requests, users } from '@/db/schema';
 import { deleteAccountData } from './account';
 import { deleteRequests, idsOf } from './cascade';
 import { RETENTION } from './legal';
@@ -35,7 +35,10 @@ export async function runPurge() {
     .where(and(eq(requests.status, 'cancelled'), lt(requests.createdAt, cancelledSince)));
   await db.transaction((tx) => deleteRequests(tx, idsOf(oldRequests)));
 
-  // 3. Liens et compteurs périmés.
+  // 3. Signalements traités depuis longtemps.
+  await db.delete(reports).where(lt(reports.handledAt, daysAgo(RETENTION.handledReportMonths * 30)));
+
+  // 4. Liens et compteurs périmés.
   await db.delete(authTokens).where(lt(authTokens.expiresAt, new Date(now)));
   await db.delete(rateLimits).where(lt(rateLimits.resetAt, now));
 

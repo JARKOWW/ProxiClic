@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ReportLink } from '@/components/layout/ReportLink';
+import { ReportLink } from '@/components/reports/ReportLink';
 import { PhotoGallery } from '@/components/reviews/PhotoGallery';
 import { ReviewReply } from '@/components/reviews/ReviewReply';
 import { ReviewTags } from '@/components/reviews/ReviewTags';
@@ -87,12 +87,8 @@ function ReviewCard({ review, helperName }: { review: Props['reviews'][number]; 
       {review.reply && (
         <ReviewReply title={`Réponse de ${helperName}`} reply={review.reply} repliedAt={review.repliedAt} />
       )}
-      <p className="mt-3 text-right">
-        <ReportLink
-          subject={`Signalement de l’avis n° ${review.id}`}
-          label="Signaler cet avis"
-          className="text-ink-soft"
-        />
+      <p className="mt-1 text-right">
+        <ReportLink type="avis" id={review.id} label="Signaler cet avis" className="text-ink-soft" />
       </p>
     </li>
   );

@@ -110,9 +110,10 @@ export default function TermsPage() {
 
       <LegalSection id="signalement" title="7. Signaler un problème">
         <p>
-          Un avis, un message ou un comportement vous pose problème ? Utilisez le lien « Signaler » à côté de l’avis, ou
-          écrivez à {contact}. Nous pouvons retirer un contenu, avertir, suspendre ou fermer le compte d’un membre qui
-          ne respecte pas ces règles. En cas de danger, appelez le 17 ou le 112.
+          Un profil, une discussion, un avis ou une demande vous pose problème ? Utilisez le lien « Signaler », présent
+          sur la page concernée, ou écrivez à {contact}. Un administrateur examine chaque signalement et vous répond. La
+          personne signalée ne sait pas qui l’a signalée. Nous pouvons retirer un contenu, avertir, suspendre ou fermer
+          le compte d’un membre qui ne respecte pas ces règles. En cas de danger, appelez le 17 ou le 112.
         </p>
       </LegalSection>
 

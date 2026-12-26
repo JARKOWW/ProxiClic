@@ -1,3 +1,4 @@
+import { ReportLink } from '@/components/reports/ReportLink';
 import { displayName, formatShort } from '@/lib/format';
 import type { SimpleSpace } from '@/lib/simple-space';
 import { SimpleMessageForm } from './SimpleMessageForm';
@@ -72,6 +73,9 @@ function ThreadFold({ thread, userId }: { thread: Thread; userId: number }) {
       <div className="mt-4">
         <SimpleMessageForm conversationId={thread.id} otherName={helper.firstName} />
       </div>
+      <p className="mt-2">
+        <ReportLink type="discussion" id={thread.id} label="Signaler cette discussion" className="text-ink-soft" />
+      </p>
     </details>
   );
 }

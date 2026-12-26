@@ -12,16 +12,25 @@ type Props = {
   href: string;
   /** Nombre affiché au départ, calculé par le serveur. */
   badge?: number;
+  /** Ce que compte la pastille, lu à voix haute : [un seul, plusieurs]. */
+  badgeLabel?: [string, string];
   /** true = la pastille se met à jour toute seule. */
   live?: boolean;
   children: React.ReactNode;
 };
 
-/** Lien du menu. Rouge si on est sur la page. Pastille = messages non lus. */
-export function NavLink({ href, badge = 0, live = false, children }: Props) {
+/** Lien du menu. Rouge si on est sur la page. */
+export function NavLink({
+  href,
+  badge = 0,
+  badgeLabel = ['message non lu', 'messages non lus'],
+  live = false,
+  children,
+}: Props) {
   const pathname = usePathname();
   const active = pathname === href || pathname.startsWith(`${href}/`);
-  const count = useUnreadCount(badge, live, pathname);
+  const unread = useUnreadCount(badge, live, pathname);
+  const count = live ? unread : badge;
 
   return (
     <Link
@@ -39,7 +48,7 @@ export function NavLink({ href, badge = 0, live = false, children }: Props) {
           }`}
         >
           {count}
-          <span className="sr-only"> {pluralize(count, 'message non lu', 'messages non lus')}</span>
+          <span className="sr-only"> {pluralize(count, ...badgeLabel)}</span>
         </span>
       )}
     </Link>

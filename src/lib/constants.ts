@@ -105,6 +105,35 @@ export const TIME_SLOTS = {
   Soir: ['18:00', '19:00'],
 } as const;
 
+// ─── Signalements ───
+
+// Clés enregistrées en base ET dans l'adresse de la page (/signaler/profil/12) : ne pas renommer.
+export const REPORT_TYPES = ['profil', 'discussion', 'avis', 'demande'] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+
+export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
+  profil: 'Profil',
+  discussion: 'Discussion',
+  avis: 'Avis',
+  demande: 'Demande',
+};
+
+// Clés enregistrées en base : en ajouter, oui ; en renommer, non.
+export const REPORT_REASON_KEYS = ['arnaque', 'insultes', 'harcelement', 'danger', 'faux', 'autre'] as const;
+export type ReportReason = (typeof REPORT_REASON_KEYS)[number];
+
+export const REPORT_REASONS: Record<ReportReason, string> = {
+  arnaque: 'Arnaque ou demande d’argent',
+  insultes: 'Insultes ou propos choquants',
+  harcelement: 'Harcèlement',
+  danger: 'Je ne me sens pas en sécurité',
+  faux: 'Faux profil ou faux avis',
+  autre: 'Autre raison',
+};
+
+/** Signaler une discussion transmet à l'administrateur ses X derniers messages, pas tout. */
+export const REPORT_MESSAGES_SHOWN = 30;
+
 // ─── Longueur max des textes ───
 
 /** Nombre de caractères max. Sert au formulaire (maxLength) ET au contrôle du serveur. */
@@ -119,6 +148,7 @@ export const TEXT_MAX = {
   message: 2000,
   comment: 600,
   reply: 600,
+  reportDetails: 1000,
   assistantQuestion: 600,
 } as const;
 
