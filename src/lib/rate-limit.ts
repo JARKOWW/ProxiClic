@@ -25,6 +25,7 @@ const LIMITS = {
   message: { max: 30, per: MINUTE },
   review: { max: 10, per: DAY },
   reply: { max: 20, per: DAY },
+  report: { max: 10, per: DAY },
 
   // Assistant
   assistant: { max: 20, per: 10 * MINUTE }, // par IP

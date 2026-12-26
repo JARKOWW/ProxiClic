@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Avatar } from '@/components/messages/Avatar';
 import { ChatWindow } from '@/components/messages/ChatWindow';
 import { ConversationList } from '@/components/messages/ConversationList';
+import { ReportLink } from '@/components/reports/ReportLink';
 import { requireUser } from '@/lib/auth';
 import { ROLE_NAMES } from '@/lib/constants';
 import { findConversationFor, listConversations, listMessages, markConversationRead } from '@/lib/conversations';
@@ -88,6 +89,14 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <p className="text-ink-soft mt-3 flex items-start gap-2 px-2 text-sm">
           <span aria-hidden="true">🔒</span>
           Ne communiquez jamais vos mots de passe ni vos codes bancaires, même à un aidant.
+        </p>
+        <p className="px-2">
+          <ReportLink
+            type="discussion"
+            id={conversation.id}
+            label="Signaler cette discussion"
+            className="text-ink-soft"
+          />
         </p>
       </section>
     </div>

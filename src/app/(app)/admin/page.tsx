@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { RequestsSection, ReviewsSection } from '@/components/admin/ContentSections';
 import { MembersSection } from '@/components/admin/MembersSection';
+import { ReportsSection } from '@/components/admin/ReportsSection';
 import { Flash } from '@/components/layout/Flash';
-import { latestReviewsForAdmin, memberCounts, openRequestsForAdmin, searchMembers } from '@/lib/admin';
+import { latestReviewsForAdmin, memberCounts, openRequestsForAdmin, reportsForAdmin, searchMembers } from '@/lib/admin';
 import { requireAdmin } from '@/lib/auth';
 
 export const metadata: Metadata = { title: 'Administration', robots: { index: false } };
@@ -16,8 +17,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const search = q.trim().slice(0, 100);
   const onlyBlocked = vue === 'suspendus';
 
-  const [counts, members, reviews, openRequests] = await Promise.all([
+  const [counts, reports, members, reviews, openRequests] = await Promise.all([
     memberCounts(),
+    reportsForAdmin(),
     searchMembers(search, onlyBlocked),
     latestReviewsForAdmin(),
     openRequestsForAdmin(),
@@ -31,6 +33,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {counts.total} membres, dont {counts.blocked} suspendus et {counts.unverified} sans adresse e-mail confirmée.
         Chaque action est enregistrée dans les journaux du serveur.
       </p>
+      <ReportsSection reports={reports} />
       <MembersSection members={members} search={search} onlyBlocked={onlyBlocked} />
       <ReviewsSection reviews={reviews} />
       <RequestsSection requests={openRequests} />

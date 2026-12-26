@@ -6,6 +6,7 @@ import { HelperRatings } from '@/components/helpers/HelperRatings';
 import { HelperReviews } from '@/components/helpers/HelperReviews';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { ReportLink } from '@/components/reports/ReportLink';
 import { PhotoGallery } from '@/components/reviews/PhotoGallery';
 import { getCurrentUser } from '@/lib/auth';
 import { displayName } from '@/lib/format';
@@ -57,6 +58,11 @@ export default async function HelperProfilePage({ params }: Props) {
           )}
 
           <HelperIntro helper={helper} stats={stats} />
+          {user?.id !== helper.id && (
+            <p className="text-right">
+              <ReportLink type="profil" id={helper.id} label="Signaler ce profil" className="text-ink-soft" />
+            </p>
+          )}
           <HelperRatings stats={stats} distribution={distribution} tagCounts={tagCounts} />
           {photos.length > 0 && (
             <section className="card mt-6" aria-labelledby="photos">

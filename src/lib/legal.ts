@@ -12,6 +12,7 @@ export const RETENTION = {
   inactiveAccountYears: 3,
   unverifiedAccountDays: 30,
   cancelledRequestMonths: 12,
+  handledReportMonths: 12,
 };
 
 // ─── Hébergeur du site ───
@@ -65,7 +66,7 @@ export function legalInfo() {
   const hostKey = env('LEGAL_HOST') ?? 'vercel';
   return {
     /** Date affichée en haut des pages légales. À changer à chaque modification de leur texte. */
-    updatedAt: '25 décembre 2026',
+    updatedAt: '26 décembre 2026',
 
     // Éditeur du site
     editorName: env('LEGAL_EDITOR_NAME') ?? MISSING,
@@ -83,10 +84,4 @@ export function legalInfo() {
     /** Contrat de données avec Turso. Offre payante seulement (supabase.com/terms, 7.b) : ne pas l'activer avant. */
     tursoDpa: env('LEGAL_TURSO_DPA') === '1',
   };
-}
-
-/** Lien « Signaler » : ouvre un e-mail. null si aucune adresse de contact. */
-export function reportHref(subject: string): string | null {
-  const { contactEmail, contactConfigured } = legalInfo();
-  return contactConfigured ? `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}` : null;
 }

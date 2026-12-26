@@ -80,7 +80,8 @@ export default function LegalNoticePage() {
 
       <LegalSection id="signalement" title="Signaler un contenu illicite">
         <p>
-          Pour signaler un contenu ou un comportement contraire à la loi ou aux CGU, écrivez à{' '}
+          Pour signaler un contenu ou un comportement contraire à la loi ou aux CGU, utilisez le lien « Signaler »
+          présent sur les profils, les discussions, les avis et les demandes. Vous n’avez pas de compte ? Écrivez à{' '}
           <ContactEmail email={info.contactEmail} configured={info.contactConfigured} /> en précisant la page concernée
           et la raison du signalement. Chaque signalement est examiné et vous recevez une réponse.
         </p>

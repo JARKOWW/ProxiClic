@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ContactEmail, LegalPage, LegalSection } from '@/components/layout/LegalPage';
 import { ADDRESS_DAYS_AFTER_VISIT } from '@/lib/address';
+import { REPORT_MESSAGES_SHOWN } from '@/lib/constants';
 import { legalInfo, MISSING, RETENTION } from '@/lib/legal';
 
 export const metadata: Metadata = { title: 'Politique de confidentialité' };
@@ -32,6 +33,11 @@ const DATA = [
     what: 'Avis, notes, compliments et photos jointes à un avis',
     why: 'Informer les demandeurs sur la qualité des aidants, calculer les grades.',
     basis: 'Intérêt légitime de la plateforme et de ses membres (art. 6.1.f)',
+  },
+  {
+    what: 'Signalements : raison, explication et copie du contenu signalé (profil, avis, demande ou derniers messages d’une discussion)',
+    why: 'Examiner les contenus et comportements contraires à la loi ou aux CGU, protéger les membres.',
+    basis: 'Intérêt légitime (sécurité des membres)',
   },
   {
     what: 'Questions posées à l’assistant automatique (IA)',
@@ -114,6 +120,11 @@ export default function PrivacyPage() {
             membres.
           </li>
           <li>
+            Vos discussions ne sont pas publiques. Si l’un de ses deux participants signale une discussion, les{' '}
+            {REPORT_MESSAGES_SHOWN} derniers messages sont transmis aux administrateurs du site. Ils ne disent jamais à
+            la personne signalée qui l’a signalée.
+          </li>
+          <li>
             Les avis et leurs photos sont publics : ne mettez pas de photo où l’on peut vous reconnaître ou lire une
             adresse.
           </li>
@@ -170,6 +181,10 @@ export default function PrivacyPage() {
             après l’inscription.
           </li>
           <li>Demandes annulées : supprimées {RETENTION.cancelledRequestMonths} mois après leur publication.</li>
+          <li>
+            Signalements : supprimés {RETENTION.handledReportMonths} mois après leur traitement, ou avec le compte de
+            l’un des deux membres concernés.
+          </li>
           <li>Liens envoyés par e-mail : valables 1 heure (mot de passe) ou 7 jours (confirmation), puis effacés.</li>
           <li>
             Compteurs de tentatives de connexion (adresse IP, e-mail) : effacés au plus tard une heure après la dernière

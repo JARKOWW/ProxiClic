@@ -98,6 +98,11 @@ Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `n
 - Helpers earn a grade from their number of completed interventions (thresholds in `src/lib/grades.ts`): Nouvel aidant, Voisin serviable (1), Aidant confirmé (3), Expert du quartier (5), Ange gardien du numérique (10).
 - Grade and average rating appear on each proposal a client receives, on the helper's profile and on the landing page.
 
+**Reports and moderation**
+- Any member can report a helper's profile, one of their conversations, a review or a request (`/signaler/[type]/[id]`): a reason, an optional explanation. A copy of the content is stored with the report, so later edits do not hide it; for a conversation, only the last 30 messages are copied.
+- Administrators see open reports at the top of `/admin` (with a counter in the menu) and can suspend the member, remove the review or request, reply by e-mail and mark the report as handled. Handled reports are deleted after 12 months.
+- The reported member is not notified and never sees who reported them.
+
 **Landing page**
 - Live figures from the database, top helpers, latest reviews, the grade ladder, recent open requests (no personal data), FAQ and safety advice.
 
@@ -112,15 +117,16 @@ All appointment times are entered and displayed in the Europe/Paris time zone, w
 drizzle/                  SQL migrations (generated)
 scripts/                  database commands (npm run db:…); demo/ holds the sample data and fictional images
 src/
-  actions/                Server Actions, everything that writes: auth, account, profile, requests, bookings, messages, reviews, admin
+  actions/                Server Actions, everything that writes: auth, account, profile, requests, bookings, messages, reviews, reports, admin
   app/
     (auth)/               connexion, inscription, forgotten password
     (app)/                signed-in area: demandes, mes-demandes, rendez-vous, messages, profil, admin
     (simple)/             simplified view for clients: mon-espace, mon-compte
     aidants/[id]/         public helper profile with all reviews
+    signaler/             report a profile, a conversation, a review or a request
     api/                  JSON endpoints: chat polling, unread count, cities, photos, assistant, data export, daily purge
     page.tsx              public landing page
-  components/             UI, one folder per topic (ui, layout, home, account, requests, bookings, messages, reviews, simple…)
+  components/             UI, one folder per topic (ui, layout, home, account, requests, bookings, messages, reviews, reports, simple…)
   data/                   official list of French municipalities (Etalab, MIT), rebuilt with scripts/build-communes.ts
   db/                     Drizzle schema and database client
   lib/                    queries, business rules and helpers: auth, session, validation, formatting, constants, rate limiting

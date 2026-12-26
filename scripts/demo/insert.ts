@@ -3,7 +3,16 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { notLike } from 'drizzle-orm';
 import { db } from '../../src/db';
-import { bookings, conversations, messages, requests, reviewPhotos, reviews, users } from '../../src/db/schema';
+import {
+  bookings,
+  conversations,
+  messages,
+  reports,
+  requests,
+  reviewPhotos,
+  reviews,
+  users,
+} from '../../src/db/schema';
 import { simpleViewForAge } from '../../src/lib/age';
 import { hashPassword } from '../../src/lib/password';
 import { DAY, HOUR, MINUTE } from '../../src/lib/time';
@@ -43,7 +52,7 @@ async function refuseIfRealMember() {
 
 async function emptyDatabase() {
   // Ordre important : d'abord ce qui dépend des autres.
-  for (const table of [reviewPhotos, reviews, messages, conversations, bookings, requests, users]) {
+  for (const table of [reports, reviewPhotos, reviews, messages, conversations, bookings, requests, users]) {
     await db.delete(table);
   }
 }

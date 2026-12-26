@@ -2,7 +2,14 @@
 // Modifier une table : 1. changer ce fichier  2. npm run db:generate  3. npm run db:migrate
 import { relations } from 'drizzle-orm';
 import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import { BOOKING_STATUSES, CATEGORY_KEYS, REQUEST_STATUSES, ROLES } from '../lib/constants';
+import {
+  BOOKING_STATUSES,
+  CATEGORY_KEYS,
+  REPORT_REASON_KEYS,
+  REPORT_TYPES,
+  REQUEST_STATUSES,
+  ROLES,
+} from '../lib/constants';
 
 // ─── Colonnes qui reviennent partout ───
 
@@ -222,6 +229,38 @@ export const reviewPhotos = sqliteTable(
   (t) => [index('review_photos_review_idx').on(t.reviewId)],
 );
 
+// ─── Signalements ───
+
+/** Envoyés par les membres, lus dans /admin. */
+export const reports = sqliteTable(
+  'reports',
+  {
+    id: id(),
+    reporterId: integer('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Membre mis en cause. */
+    reportedId: integer('reported_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Quoi, et son numéro. Exemple : « avis » n° 12. */
+    type: text('type', { enum: REPORT_TYPES }).notNull(),
+    targetId: integer('target_id').notNull(),
+    reason: text('reason', { enum: REPORT_REASON_KEYS }).notNull(),
+    details: text('details'),
+    /** Copie du contenu au moment du signalement : reste lisible même s'il est modifié après. */
+    content: text('content').notNull(),
+    /** Vide = à traiter. */
+    handledAt: date('handled_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('reports_handled_idx').on(t.handledAt),
+    index('reports_reporter_idx').on(t.reporterId),
+    index('reports_reported_idx').on(t.reportedId),
+  ],
+);
+
 // ─── Liens entre les tables (permet `with: { helper: true }` dans les requêtes) ───
 
 export const requestsRelations = relations(requests, ({ one, many }) => ({
@@ -256,6 +295,11 @@ export const reviewsRelations = relations(reviews, ({ one, many }) => ({
 
 export const reviewPhotosRelations = relations(reviewPhotos, ({ one }) => ({
   review: one(reviews, { fields: [reviewPhotos.reviewId], references: [reviews.id] }),
+}));
+
+export const reportsRelations = relations(reports, ({ one }) => ({
+  reporter: one(users, { fields: [reports.reporterId], references: [users.id] }),
+  reported: one(users, { fields: [reports.reportedId], references: [users.id] }),
 }));
 
 // ─── Types d'une ligne ───

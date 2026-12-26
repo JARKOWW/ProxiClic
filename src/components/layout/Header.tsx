@@ -3,6 +3,7 @@ import { logout } from '@/actions/auth';
 import { setSimpleView } from '@/actions/profile';
 import { isAdmin, type SessionUser } from '@/lib/auth';
 import { SIMPLE_HOME, usesSimpleView } from '@/lib/navigation';
+import { openReportCount } from '@/lib/reports';
 import { hasDemoData } from '@/lib/stats';
 import { Logo } from './Logo';
 import { NavLink } from './NavLink';
@@ -19,7 +20,8 @@ type Props = {
 export async function Header({ user, unread = 0 }: Props) {
   const demo = await hasDemoData();
   const simple = !!user && usesSimpleView(user);
-  const links = user ? menuFor(user, simple, unread) : [];
+  const openReports = isAdmin(user) ? await openReportCount() : 0;
+  const links = user ? menuFor(user, simple, unread, openReports) : [];
 
   return (
     <>
@@ -40,7 +42,7 @@ export async function Header({ user, unread = 0 }: Props) {
               <ul className="flex flex-wrap gap-1">
                 {links.map((link) => (
                   <li key={link.href}>
-                    <NavLink href={link.href} badge={link.badge} live={link.live}>
+                    <NavLink href={link.href} badge={link.badge} badgeLabel={link.badgeLabel} live={link.live}>
                       {link.label}
                     </NavLink>
                   </li>
@@ -58,10 +60,10 @@ export async function Header({ user, unread = 0 }: Props) {
 
 // ─── Menu ───
 
-type MenuItem = { href: string; label: string; badge?: number; live?: boolean };
+type MenuItem = { href: string; label: string; badge?: number; badgeLabel?: [string, string]; live?: boolean };
 
 /** Liens du menu. Affichage simplifié : aucun, tout est déjà sur une seule page. */
-function menuFor(user: SessionUser, simple: boolean, unread: number): MenuItem[] {
+function menuFor(user: SessionUser, simple: boolean, unread: number, openReports: number): MenuItem[] {
   const home: MenuItem =
     user.role === 'helper'
       ? { href: '/demandes', label: 'Demandes' }
@@ -74,7 +76,14 @@ function menuFor(user: SessionUser, simple: boolean, unread: number): MenuItem[]
         { href: '/messages', label: 'Messages', badge: unread, live: true },
         { href: '/profil', label: 'Mon profil' },
       ];
-  if (isAdmin(user)) links.push({ href: '/admin', label: 'Administration' });
+  if (isAdmin(user)) {
+    links.push({
+      href: '/admin',
+      label: 'Administration',
+      badge: openReports,
+      badgeLabel: ['signalement à traiter', 'signalements à traiter'],
+    });
+  }
   return links;
 }
 

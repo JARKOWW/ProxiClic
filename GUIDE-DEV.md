@@ -54,6 +54,7 @@ src/
     (auth)/         connexion, inscription, mot de passe
     (app)/          membres : aidants, et demandeurs en affichage complet
     (simple)/       demandeurs en affichage simplifié : /mon-espace, /mon-compte
+    signaler/       signaler un profil, une discussion, un avis, une demande
     api/            adresses appelées par le JavaScript du site (messages, photos, assistant…)
   actions/        Ce qui MODIFIE la base : une action par bouton ou formulaire
   components/     Les morceaux de page, rangés par sujet
@@ -61,7 +62,7 @@ src/
     layout/         menu, pied de page, logo, messages de confirmation
     home/           une section de l'accueil par fichier
     simple/         les blocs de /mon-espace
-    account/ requests/ bookings/ messages/ reviews/ helpers/ admin/ assistant/
+    account/ requests/ bookings/ messages/ reviews/ reports/ helpers/ admin/ assistant/
   lib/            Ce qui LIT la base, les règles et les outils
   db/             schema.ts = les tables. index.ts = la connexion
   data/           liste officielle des communes
@@ -94,6 +95,8 @@ Trois types de membres, trois accueils (choisis dans `lib/navigation.ts`) :
 | Qui voit l'adresse, et combien de temps | `src/lib/address.ts` |
 | Le nombre d'essais autorisés (connexion, messages…) | `src/lib/rate-limit.ts` |
 | Le texte des e-mails | `src/lib/auth-emails.ts` |
+| Les raisons d'un signalement | `src/lib/constants.ts` (`REPORT_REASONS`) |
+| Ce qu'on peut signaler, et ce que l'admin reçoit | `src/lib/reports.ts` |
 | Les réponses de l'assistant | `src/lib/assistant-knowledge.ts` |
 | Les consignes de l'IA et ce qu'elle relit | `src/lib/assistant-ai.ts` |
 | Les durées de conservation des données | `src/lib/legal.ts` |
@@ -156,7 +159,7 @@ npm run build         # construit le site comme en ligne
 ```
 
 Il n'y a pas encore de tests automatiques. Vérifier à la main, avec Monique puis Lucas : se connecter, publier une
-demande, proposer, accepter, écrire un message, donner un avis.
+demande, proposer, accepter, écrire un message, donner un avis, signaler puis traiter le signalement dans `/admin`.
 
 Ensuite : une branche, une pull request, puis fusion dans `main`. Vercel met `main` en ligne tout seul.
 

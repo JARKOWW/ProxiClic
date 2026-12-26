@@ -1,7 +1,9 @@
 // Données de la page Administration.
-import { and, count, desc, eq, isNotNull, isNull, like, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, like, or } from 'drizzle-orm';
 import { db } from '@/db';
-import { requests, reviews, users } from '@/db/schema';
+import { reports, requests, reviews, users } from '@/db/schema';
+import { ACTIVE_REQUEST_STATUSES } from './constants';
+import { openReportCount } from './reports';
 
 /** Membres affichés au maximum. Au-delà : il faut chercher. */
 export const MEMBERS_SHOWN = 50;
@@ -58,3 +60,57 @@ export const openRequestsForAdmin = () =>
     orderBy: desc(requests.createdAt),
     limit: LATEST_SHOWN,
   });
+
+// ─── Signalements ───
+
+export type AdminReport = Awaited<ReturnType<typeof reportsForAdmin>>['open'][number];
+
+const REPORT_MEMBERS = {
+  reporter: { columns: { firstName: true, lastName: true, email: true } },
+  reported: {
+    columns: { id: true, firstName: true, lastName: true, email: true, emailVerifiedAt: true, blockedAt: true },
+  },
+} as const;
+
+/** À traiter : du plus ancien au plus récent. Traités : les derniers. */
+export async function reportsForAdmin() {
+  const [openTotal, open, handled] = await Promise.all([
+    openReportCount(),
+    db.query.reports.findMany({
+      where: isNull(reports.handledAt),
+      with: REPORT_MEMBERS,
+      orderBy: asc(reports.createdAt),
+      limit: LATEST_SHOWN,
+    }),
+    db.query.reports.findMany({
+      where: isNotNull(reports.handledAt),
+      with: REPORT_MEMBERS,
+      orderBy: desc(reports.handledAt),
+      limit: LATEST_SHOWN,
+    }),
+  ]);
+
+  // Avis et demandes encore en ligne : eux seuls ont un bouton « Retirer ».
+  const idsOfType = (type: 'avis' | 'demande') =>
+    open.filter((report) => report.type === type).map((report) => report.targetId);
+  const [onlineReviews, onlineRequests] = await Promise.all([
+    db
+      .select({ id: reviews.id })
+      .from(reviews)
+      .where(inArray(reviews.id, idsOfType('avis'))),
+    db
+      .select({ id: requests.id })
+      .from(requests)
+      .where(and(inArray(requests.id, idsOfType('demande')), inArray(requests.status, ACTIVE_REQUEST_STATUSES))),
+  ]);
+  const online = new Set([
+    ...onlineReviews.map((review) => `avis:${review.id}`),
+    ...onlineRequests.map((request) => `demande:${request.id}`),
+  ]);
+
+  return {
+    openTotal,
+    open: open.map((report) => ({ ...report, removable: online.has(`${report.type}:${report.targetId}`) })),
+    handled: handled.map((report) => ({ ...report, removable: false })),
+  };
+}

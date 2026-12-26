@@ -10,7 +10,7 @@ import {
   type BirthDateInput,
 } from './age';
 import type { FoundCommune } from './communes';
-import { CATEGORY_KEYS, DURATIONS, ROLES, TEXT_MAX } from './constants';
+import { CATEGORY_KEYS, DURATIONS, REPORT_REASON_KEYS, REPORT_TYPES, ROLES, TEXT_MAX } from './constants';
 import { fieldErrors } from './form';
 import { REVIEW_TAG_KEYS } from './review-tags';
 
@@ -252,3 +252,18 @@ export const reviewSchema = z.object({
 export const replySchema = z.object({
   reply: requiredText('La réponse', 2, TEXT_MAX.reply),
 });
+
+// ─── Signalements ───
+
+/** Ce qu'on signale, lu dans l'adresse : /signaler/avis/12. */
+export const reportTargetSchema = z.object({ type: z.enum(REPORT_TYPES), id: idSchema });
+
+export const reportSchema = z
+  .object({
+    reason: z.enum(REPORT_REASON_KEYS, { error: 'Veuillez choisir une raison.' }),
+    details: optionalText('L’explication', TEXT_MAX.reportDetails),
+  })
+  .refine((data) => data.reason !== 'autre' || data.details, {
+    path: ['details'],
+    error: 'Expliquez en quelques mots ce qui ne va pas.',
+  });

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cancelRequest } from '@/actions/requests';
 import { Flash } from '@/components/layout/Flash';
+import { ReportLink } from '@/components/reports/ReportLink';
 import { HelperAnswer } from '@/components/requests/HelperAnswer';
 import { ReceivedProposals } from '@/components/requests/ReceivedProposals';
 import { CategoryBadge, RequestStatusBadge } from '@/components/ui/badges';
@@ -14,6 +15,7 @@ import { placeOf } from '@/lib/address';
 import { requireUser } from '@/lib/auth';
 import { ACTIVE_BOOKING_STATUSES, ACTIVE_REQUEST_STATUSES } from '@/lib/constants';
 import { displayName, formatRelative } from '@/lib/format';
+import { canViewRequest } from '@/lib/requests';
 import { allHelperStats } from '@/lib/stats';
 import { idSchema } from '@/lib/validation';
 
@@ -32,13 +34,10 @@ export default async function RequestDetailPage({ params, searchParams }: Props)
     where: eq(requests.id, id.data),
     with: { client: true, bookings: { with: { helper: true }, orderBy: desc(bookings.createdAt) } },
   });
-  if (!request) notFound();
+  if (!request || !canViewRequest(user, request)) notFound();
 
-  // Qui a le droit de voir ? Son auteur, les aidants tant qu'elle est ouverte, et ceux qui y ont répondu.
   const isOwner = request.clientId === user.id;
   const myBookings = request.bookings.filter((booking) => booking.helperId === user.id);
-  const canView = isOwner || (user.role === 'helper' && (request.status === 'open' || myBookings.length > 0));
-  if (!canView) notFound();
 
   const threads = await db.query.conversations.findMany({
     where: eq(conversations.requestId, request.id),
@@ -82,6 +81,11 @@ export default async function RequestDetailPage({ params, searchParams }: Props)
               Annuler ma demande
             </SubmitButton>
           </form>
+        )}
+        {!isOwner && (
+          <p className="mt-2 text-right">
+            <ReportLink type="demande" id={request.id} label="Signaler cette demande" className="text-ink-soft" />
+          </p>
         )}
       </article>
 

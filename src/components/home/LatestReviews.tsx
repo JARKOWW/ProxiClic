@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ReportLink } from '@/components/layout/ReportLink';
+import { ReportLink } from '@/components/reports/ReportLink';
 import { PhotoGallery } from '@/components/reviews/PhotoGallery';
 import { ReviewTags } from '@/components/reviews/ReviewTags';
 import { displayName } from '@/lib/format';
@@ -92,8 +92,8 @@ function ReviewCard({ review, featured }: { review: Review; featured: boolean })
           </span>
         </p>
       </div>
-      <p className="relative mt-3 text-right">
-        <ReportLink subject={`Signalement de l’avis n° ${review.id}`} label="Signaler cet avis" className={softText} />
+      <p className="relative mt-1 text-right">
+        <ReportLink type="avis" id={review.id} label="Signaler cet avis" className={softText} />
       </p>
     </li>
   );

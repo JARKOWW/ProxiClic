@@ -88,7 +88,7 @@ function MemberCard({ member }: { member: AdminMember }) {
 }
 
 /** « Suspendre », ou « Réactiver » s'il est déjà suspendu. */
-function BlockButton({ member, name }: { member: AdminMember; name: string }) {
+export function BlockButton({ member, name }: { member: Pick<AdminMember, 'id' | 'blockedAt'>; name: string }) {
   const blocked = !!member.blockedAt;
   return (
     <form action={(blocked ? unblockUser : blockUser).bind(null, member.id)}>
