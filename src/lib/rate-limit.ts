@@ -9,6 +9,7 @@ import { DAY, HOUR, MINUTE } from './time';
 const LIMITS = {
   // Connexion et comptes
   register: { max: 10, per: HOUR }, // par IP
+  'login-ip': { max: 50, per: HOUR }, // par IP, tous comptes confondus. Seuls les échecs comptent
   login: { max: 5, per: 15 * MINUTE }, // par e-mail + IP
   'login-account': { max: 20, per: HOUR }, // par e-mail, toutes IP confondues
   forgot: { max: 10, per: HOUR }, // par IP
@@ -62,6 +63,14 @@ export async function rateLimit(
 
   if (row.count <= max) return { allowed: true, retryAfterMin: 0 };
   return { allowed: false, retryAfterMin: Math.max(1, Math.ceil((row.resetAt - now) / MINUTE)) };
+}
+
+/** Rend un essai (ex. : la connexion a réussi, elle ne doit pas compter). */
+export async function giveBackTry(name: LimitName, who: string | number): Promise<void> {
+  await db
+    .update(rateLimits)
+    .set({ count: sql`max(${rateLimits.count} - 1, 0)` })
+    .where(eq(rateLimits.key, keyFor(name, who)));
 }
 
 /** Remet un compteur à zéro (ex. : après une connexion réussie). */

@@ -133,7 +133,7 @@ src/
 - Sessions are HS256-signed JWTs in an `HttpOnly`, `SameSite=Lax` cookie (also `Secure` in production), valid for 7 days.
 - Every server action and API route re-checks the session, the user's role and ownership of the record before reading or writing. Requests, bookings and conversations belonging to other members return a 404.
 - All input is validated with Zod on the server; the database is only reached through Drizzle's parameterised queries.
-- Login attempts are rate-limited (5 per 15 minutes per e-mail and IP, 20 per hour per e-mail), with a constant-time path and an identical error message for unknown e-mails. Registration, message sending, password changes and the assistant are rate-limited too. Counters live in the `rate_limits` table, so the limits hold across serverless instances.
+- Login attempts are rate-limited (5 per 15 minutes per e-mail and IP, 20 per hour per e-mail, 50 failures per hour per IP), with a constant-time path and an identical error message for unknown e-mails. Registration, message sending, password changes and the assistant are rate-limited too. Counters live in the `rate_limits` table, so the limits hold across serverless instances.
 - Passwords need 12 characters including a letter and a digit (CNIL recommendation 2022-100).
 - Session tokens carry `users.session_version`: changing the password bumps it and signs out every other device.
 - Server Actions are protected against cross-site requests by Next.js' origin check. `src/proxy.ts` sets a nonce-based Content-Security-Policy; `next.config.ts` sets HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`.
