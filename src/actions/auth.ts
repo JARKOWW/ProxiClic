@@ -13,7 +13,7 @@ import { clientIp } from '@/lib/http';
 import { legalInfo } from '@/lib/legal';
 import { homeFor } from '@/lib/navigation';
 import { hashPassword, verifyPassword } from '@/lib/password';
-import { rateLimit, resetRateLimit } from '@/lib/rate-limit';
+import { giveBackTry, rateLimit, resetRateLimit } from '@/lib/rate-limit';
 import { createSession, destroySession, readSession } from '@/lib/session';
 import { consumeAuthToken } from '@/lib/tokens';
 import {
@@ -94,15 +94,22 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!parsed.success) return { error: FIX_FIELDS, fieldErrors: fieldErrors(parsed.error), values };
   const { email, password } = parsed.data;
 
-  // 1. Trop d'essais ? On compte par e-mail + IP, et par e-mail seul (attaque depuis plusieurs IP).
-  const emailAndIp = `${email}:${await clientIp()}`;
-  const limits = await Promise.all([rateLimit('login', emailAndIp), rateLimit('login-account', email)]);
-  const blocked = limits.find((limit) => !limit.allowed);
-  if (blocked) {
-    return {
-      error: `Trop de tentatives de connexion. Veuillez réessayer dans ${blocked.retryAfterMin} minutes.`,
-      values,
-    };
+  // 1. Trop d'essais ? Dans l'ordre : par IP, par e-mail + IP, par e-mail (attaque depuis plusieurs IP).
+  // On s'arrête au premier blocage : une IP bloquée ne peut plus bloquer le compte d'un autre.
+  const ip = await clientIp();
+  const emailAndIp = `${email}:${ip}`;
+  for (const [name, who] of [
+    ['login-ip', ip],
+    ['login', emailAndIp],
+    ['login-account', email],
+  ] as const) {
+    const limit = await rateLimit(name, who);
+    if (!limit.allowed) {
+      return {
+        error: `Trop de tentatives de connexion. Veuillez réessayer dans ${limit.retryAfterMin} minutes.`,
+        values,
+      };
+    }
   }
 
   // 2. Bon mot de passe ? Même message dans les deux cas : on ne dit pas quels e-mails sont inscrits.
@@ -119,6 +126,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 
   // 4. Connecte.
   await resetRateLimit('login', emailAndIp);
+  await giveBackTry('login-ip', ip);
   await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await createSession(user.id, user.sessionVersion);
   redirect(homeFor(user));
