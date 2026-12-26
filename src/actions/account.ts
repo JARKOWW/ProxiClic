@@ -7,7 +7,9 @@ import { db } from '@/db';
 import { users } from '@/db/schema';
 import { deleteAccountData } from '@/lib/account';
 import { requireUser } from '@/lib/auth';
+import { activeBookingsOf } from '@/lib/bookings';
 import { fieldErrors, FIX_FIELDS, tooManyTries, type FormState } from '@/lib/form';
+import { emailCancelled } from '@/lib/notifications';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { rateLimit } from '@/lib/rate-limit';
 import { createSession, destroySession } from '@/lib/session';
@@ -64,7 +66,9 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
     return { error: 'Le mot de passe est incorrect.', fieldErrors: { password: ['Ce mot de passe est incorrect.'] } };
   }
 
+  const affected = await activeBookingsOf(user);
   await deleteAccountData(user.id, user.email);
+  emailCancelled(affected, user.role);
   await destroySession();
   redirect('/?ok=compte-supprime');
 }

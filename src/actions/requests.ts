@@ -10,6 +10,7 @@ import { CATEGORIES } from '@/lib/constants';
 import { fieldErrors, FIX_FIELDS, formValues, type FormState } from '@/lib/form';
 import { excerpt } from '@/lib/format';
 import { afterAction } from '@/lib/navigation';
+import { emailCancelled } from '@/lib/notifications';
 import { rateLimit } from '@/lib/rate-limit';
 import { refreshPages } from '@/lib/refresh';
 import { cancelActiveRequests } from '@/lib/requests';
@@ -82,7 +83,8 @@ export async function cancelRequest(requestId: number): Promise<void> {
   if (!id.success) return;
 
   // Seulement SA demande.
-  await db.transaction((tx) => cancelActiveRequests(tx, and(eq(requests.id, id.data), eq(requests.clientId, user.id))));
+  const mine = and(eq(requests.id, id.data), eq(requests.clientId, user.id));
+  emailCancelled(await db.transaction((tx) => cancelActiveRequests(tx, mine)), 'client');
 
   refreshPages();
   redirect(afterAction(user, '/mes-demandes', 'annulee'));

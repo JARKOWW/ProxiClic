@@ -27,6 +27,11 @@ const LIMITS = {
   reply: { max: 20, per: DAY },
   report: { max: 10, per: DAY },
 
+  // E-mails de notification
+  'notice-email': { max: 20, per: DAY }, // par membre qui reçoit
+  // Tout le site. Brevo gratuit = 300 par jour : on en garde pour les inscriptions et les mots de passe.
+  'notice-email-site': { max: Number(process.env.NOTICE_DAILY_LIMIT) || 200, per: DAY },
+
   // Assistant
   assistant: { max: 20, per: 10 * MINUTE }, // par IP
   'assistant-ai': { max: Number(process.env.GROQ_DAILY_LIMIT) || 500, per: DAY }, // tout le site

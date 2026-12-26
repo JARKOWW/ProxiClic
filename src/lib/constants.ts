@@ -6,6 +6,9 @@
 export const APP_NAME = "Proxi'Clic";
 export const APP_TAGLINE = "L'informatique à domicile";
 
+/** Fin d'e-mail des comptes fictifs (données de démonstration). */
+export const DEMO_EMAIL_DOMAIN = '@example.fr';
+
 // ─── Rôles ───
 
 // client = demandeur (a besoin d'aide), helper = aidant (vient aider).

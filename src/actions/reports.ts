@@ -6,6 +6,7 @@ import { reports } from '@/db/schema';
 import { requireUser } from '@/lib/auth';
 import type { ReportType } from '@/lib/constants';
 import { fieldErrors, FIX_FIELDS, formValues, type FormState } from '@/lib/form';
+import { emailNewReport } from '@/lib/notifications';
 import { rateLimit } from '@/lib/rate-limit';
 import { refreshPages } from '@/lib/refresh';
 import { findReportTarget } from '@/lib/reports';
@@ -42,6 +43,7 @@ export async function createReport(
     content: found.content,
     ...parsed.data,
   });
+  emailNewReport({ type: target.data.type, reason: parsed.data.reason, reportedId: found.reportedId });
 
   refreshPages();
   return { success: 'Merci, votre signalement est envoyé. Un administrateur va le lire et vous répondra par e-mail.' };

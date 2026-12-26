@@ -10,6 +10,7 @@ import { requireUser } from '@/lib/auth';
 import { findConversationFor, getOrCreateConversation, postMessage, type ChatMessage } from '@/lib/conversations';
 import type { FormState } from '@/lib/form';
 import { SIMPLE_HOME } from '@/lib/navigation';
+import { emailNewMessage } from '@/lib/notifications';
 import { rateLimit } from '@/lib/rate-limit';
 import { idSchema, messageSchema } from '@/lib/validation';
 
@@ -44,7 +45,9 @@ export async function sendMessage(conversationId: number, body: string): Promise
   const conversation = await findConversationFor(id.data, user.id);
   if (!conversation) return { ok: false, error: 'Conversation introuvable.' };
 
-  return { ok: true, message: await postMessage(conversation.id, user.id, parsed.data.body) };
+  const message = await postMessage(conversation.id, user.id, parsed.data.body);
+  emailNewMessage(conversation, message);
+  return { ok: true, message };
 }
 
 /** Même chose, pour le petit formulaire de l'affichage simplifié. */

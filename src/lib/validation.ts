@@ -86,10 +86,17 @@ export const changePasswordSchema = z
 
 // ─── Compte : champs communs à l'inscription et au profil ───
 
-const identity = {
-  firstName: requiredText('Le prénom', 2, 60),
-  lastName: requiredText('Le nom', 2, 60),
-};
+/**
+ * Lettres, espaces, tirets, apostrophes, et un point en fin de mot (« J.-P. »).
+ * Le nom part dans les e-mails des autres : « www.arnaque.com » y deviendrait un lien.
+ */
+const personName = (label: string) =>
+  requiredText(label, 2, 60).regex(
+    /^(?:[\p{L}\p{M}'’ -]|\.(?=[ -]|$))+$/u,
+    `${label} ne doit contenir que des lettres.`,
+  );
+
+const identity = { firstName: personName('Le prénom'), lastName: personName('Le nom') };
 
 // La ville n'est pas ici : elle est vérifiée avec le code postal, dans lib/communes.ts.
 const location = {
