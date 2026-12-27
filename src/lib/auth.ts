@@ -42,11 +42,17 @@ export const UNVERIFIED_EMAIL_ERROR =
 
 // ─── Administrateurs ───
 
-/** Admin = e-mail confirmé ET présent dans ADMIN_EMAILS (séparés par des virgules). */
+/** E-mails de ADMIN_EMAILS (séparés par des virgules). */
+export const adminEmails = () =>
+  (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+
+/** Admin = e-mail confirmé ET présent dans ADMIN_EMAILS. */
 export function isAdmin(user: { email: string; emailVerifiedAt: Date | null } | null): boolean {
   if (!user?.emailVerifiedAt) return false;
-  const admins = (process.env.ADMIN_EMAILS ?? '').split(',').map((email) => email.trim().toLowerCase());
-  return admins.filter(Boolean).includes(user.email.toLowerCase());
+  return adminEmails().includes(user.email.toLowerCase());
 }
 
 /** Page ou action réservée aux admins. Les autres voient « page introuvable ». */

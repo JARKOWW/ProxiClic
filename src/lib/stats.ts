@@ -3,6 +3,7 @@ import { and, count, countDistinct, desc, eq, isNotNull, isNull, like, sql } fro
 import { cache } from 'react';
 import { db } from '@/db';
 import { bookings, requests, reviews, users } from '@/db/schema';
+import { DEMO_EMAIL_DOMAIN } from './constants';
 
 // ─── Visites et note de chaque aidant ───
 
@@ -165,6 +166,9 @@ export function latestOpenRequests(limit: number) {
 
 /** Il reste des comptes fictifs (@example.fr) ? Alors la loi demande de le dire (faux avis). */
 export const hasDemoData = cache(async (): Promise<boolean> => {
-  const row = await db.query.users.findFirst({ where: like(users.email, '%@example.fr'), columns: { id: true } });
+  const row = await db.query.users.findFirst({
+    where: like(users.email, `%${DEMO_EMAIL_DOMAIN}`),
+    columns: { id: true },
+  });
   return !!row;
 });

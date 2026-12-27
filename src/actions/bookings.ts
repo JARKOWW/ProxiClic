@@ -1,17 +1,20 @@
 'use server';
 // Rendez-vous : proposer, accepter, refuser, annuler, terminer.
-// Chaque étape importante écrit aussi un message dans la conversation.
+// Chaque étape importante écrit un message dans la conversation et envoie un e-mail à l'autre membre.
 
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import { bookings, requests, users } from '@/db/schema';
 import { requireUser, UNVERIFIED_EMAIL_ERROR } from '@/lib/auth';
+import { WITH_MEMBERS } from '@/lib/bookings';
+import { idsOf } from '@/lib/cascade';
 import { ACTIVE_BOOKING_STATUSES } from '@/lib/constants';
 import { getOrCreateConversation, postMessage } from '@/lib/conversations';
 import { fieldErrors, formValues, type FormState } from '@/lib/form';
 import { formatDateTime, formatDuration, parisToDate } from '@/lib/format';
 import { afterAction, SIMPLE_HOME, usesSimpleView } from '@/lib/navigation';
+import { emailCancelled, emailConfirmed, emailDeclined, emailProposal } from '@/lib/notifications';
 import { rateLimit } from '@/lib/rate-limit';
 import { refreshPages } from '@/lib/refresh';
 import { DAY } from '@/lib/time';
@@ -21,16 +24,21 @@ import { acceptBookingSchema, bookingSchema, idSchema } from '@/lib/validation';
 
 const MAX_DAYS_AHEAD = 60;
 
-/** Rendez-vous avec sa demande. Introuvable → null. */
+/** Rendez-vous avec sa demande et ses deux membres. Introuvable → null. */
 async function loadBooking(bookingId: number) {
   const id = idSchema.safeParse(bookingId);
   if (!id.success) return null;
-  const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id.data), with: { request: true } });
+  const booking = await db.query.bookings.findFirst({ where: eq(bookings.id, id.data), with: WITH_MEMBERS });
   return booking ?? null;
 }
 
 /** Écrit dans la conversation demandeur / aidant de cette demande. */
-async function notify(request: { id: number; clientId: number }, helperId: number, senderId: number, body: string) {
+async function postInConversation(
+  request: { id: number; clientId: number },
+  helperId: number,
+  senderId: number,
+  body: string,
+) {
   const conversationId = await getOrCreateConversation(request.id, request.clientId, helperId);
   await postMessage(conversationId, senderId, body);
 }
@@ -65,7 +73,10 @@ export async function createBooking(requestId: number, _prev: FormState, formDat
   }
 
   // 4. La demande est-elle encore ouverte ? Pas déjà une proposition de lui ?
-  const request = await db.query.requests.findFirst({ where: eq(requests.id, id.data) });
+  const request = await db.query.requests.findFirst({
+    where: eq(requests.id, id.data),
+    with: { client: true },
+  });
   if (!request || request.status !== 'open') return { error: 'Cette demande n’est plus disponible.', values };
 
   const existing = await db.query.bookings.findFirst({
@@ -83,15 +94,13 @@ export async function createBooking(requestId: number, _prev: FormState, formDat
   }
 
   // 5. Enregistre et prévient le demandeur.
-  await db.insert(bookings).values({
-    requestId: request.id,
-    helperId: user.id,
-    scheduledAt,
-    durationMin,
-    note: message,
-  });
+  const [booking] = await db
+    .insert(bookings)
+    .values({ requestId: request.id, helperId: user.id, scheduledAt, durationMin, note: message })
+    .returning();
   const summary = `📅 Proposition de rendez-vous : ${formatDateTime(scheduledAt)} (${formatDuration(durationMin)}).`;
-  await notify(request, user.id, user.id, message ? `${summary}\n\n${message}` : summary);
+  await postInConversation(request, user.id, user.id, message ? `${summary}\n\n${message}` : summary);
+  emailProposal({ ...booking, helper: user, request });
 
   refreshPages();
   redirect('/rendez-vous?ok=proposition');
@@ -112,7 +121,7 @@ export async function acceptBooking(bookingId: number, _prev: FormState, formDat
   const parsed = acceptBookingSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
-  const confirmed = await db.transaction(async (tx) => {
+  const declined = await db.transaction(async (tx) => {
     // Confirme SI la proposition attend toujours ET la demande est encore ouverte.
     // Tout dans la même requête : deux clics en même temps → un seul rendez-vous.
     const stillOpen = tx
@@ -124,28 +133,32 @@ export async function acceptBooking(bookingId: number, _prev: FormState, formDat
       .set({ status: 'confirmed' })
       .where(and(eq(bookings.id, booking.id), eq(bookings.status, 'pending'), inArray(bookings.requestId, stillOpen)))
       .returning({ id: bookings.id });
-    if (!accepted) return false;
+    if (!accepted) return null;
 
     // Garde l'adresse, refuse les autres propositions, passe la demande en « rendez-vous fixé ».
     await tx.update(users).set({ address: parsed.data.address }).where(eq(users.id, user.id));
+    const others = await tx.query.bookings.findMany({
+      where: and(eq(bookings.requestId, booking.requestId), eq(bookings.status, 'pending')),
+      with: WITH_MEMBERS,
+    });
     await tx
       .update(bookings)
       .set({ status: 'declined' })
-      .where(
-        and(eq(bookings.requestId, booking.requestId), eq(bookings.status, 'pending'), ne(bookings.id, booking.id)),
-      );
+      .where(inArray(bookings.id, idsOf(others)));
     await tx.update(requests).set({ status: 'booked' }).where(eq(requests.id, booking.requestId));
-    return true;
+    return others;
   });
-  if (!confirmed) return { error: UNAVAILABLE_BOOKING_ERROR, values };
+  if (!declined) return { error: UNAVAILABLE_BOOKING_ERROR, values };
 
   // Jamais l'adresse dans un message : elle y resterait pour toujours.
-  await notify(
+  await postInConversation(
     booking.request,
     booking.helperId,
     user.id,
     `✅ Rendez-vous confirmé : ${formatDateTime(booking.scheduledAt)}. L’aidant trouvera l’adresse dans sa page « Rendez-vous ».`,
   );
+  emailConfirmed(booking);
+  emailDeclined(declined);
 
   refreshPages();
   redirect(afterAction(user, '/rendez-vous', 'confirme'));
@@ -157,6 +170,7 @@ export async function declineBooking(bookingId: number): Promise<void> {
   if (!booking || booking.request.clientId !== user.id || booking.status !== 'pending') return;
 
   await db.update(bookings).set({ status: 'declined' }).where(eq(bookings.id, booking.id));
+  emailDeclined([booking]);
   refreshPages();
   // Affichage simplifié : un message confirme le refus.
   if (usesSimpleView(user)) redirect(`${SIMPLE_HOME}?ok=refuse`);
@@ -184,8 +198,9 @@ export async function cancelBooking(bookingId: number): Promise<void> {
 
   if (wasConfirmed) {
     const body = `❌ Rendez-vous du ${formatDateTime(booking.scheduledAt)} annulé.`;
-    await notify(booking.request, booking.helperId, user.id, body);
+    await postInConversation(booking.request, booking.helperId, user.id, body);
   }
+  emailCancelled([booking], user.role);
 
   refreshPages();
   redirect(afterAction(user, '/rendez-vous', 'annule'));

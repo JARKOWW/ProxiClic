@@ -41,7 +41,8 @@ Defined in `.env` (never committed; `.env.example` is the template).
 | `DATABASE_URL` | yes | libSQL URL. Local file by default: `file:./data/proxitech.db` (relative to the project root) |
 | `SESSION_SECRET` | yes | Key used to sign session cookies, 32 characters minimum. Generate one with `openssl rand -base64 48` |
 | `APP_URL` | in production | Public URL of the site, used in e-mail links |
-| `BREVO_API_KEY`, `EMAIL_FROM` | in production | Transactional e-mails (address confirmation, forgotten password). Without them, e-mails are printed to the terminal |
+| `BREVO_API_KEY`, `EMAIL_FROM` | in production | Transactional e-mails (address confirmation, forgotten password, notifications). Without them, e-mails are printed to the terminal |
+| `NOTICE_DAILY_LIMIT` | no | Maximum notification e-mails per day for the whole site (200 by default) |
 | `ADMIN_EMAILS` | no | Comma-separated admin addresses (moderation page `/admin`) |
 | `CRON_SECRET` | on Vercel | Protects the daily purge route called by Vercel Cron |
 
@@ -89,6 +90,10 @@ Schema change workflow: edit `src/db/schema.ts` → `npm run db:generate` → `n
 - One conversation per helper and request, opened by a proposal or by "Envoyer un message".
 - Chat window with near-real-time updates (polling every 3 seconds), unread counters in the navigation and the conversation list.
 - Booking events (proposal, confirmation, cancellation) are posted into the conversation.
+
+**Notification e-mails** (`src/lib/notifications.ts`)
+- Sent for a proposal received, confirmed, declined or cancelled, for a new message (one e-mail per conversation until it is read) and, to administrators, for a new report. They never contain an address or the text of a message, only a link to the page.
+- They leave after the page has answered (`after()`), at most 20 per day for one member and `NOTICE_DAILY_LIMIT` for the whole site. Demo accounts (`@example.fr`) never receive any.
 
 **Reviews and grades**
 - After a completed appointment, the client can rate the helper from 1 to 5 stars and leave a comment (one review per appointment).
@@ -157,7 +162,7 @@ See `DEPLOIEMENT.md` (French) for the production checklist: Vercel, Contabo VPS,
 
 ### Known limits
 
-- E-mail verification and password reset need a Brevo account (`BREVO_API_KEY`, `EMAIL_FROM`). Without it no e-mail is sent, so new members cannot publish or offer help, and a forgotten password cannot be changed.
+- E-mail verification and password reset need a Brevo account (`BREVO_API_KEY`, `EMAIL_FROM`). Without it no e-mail is sent, so new members cannot publish or offer help, a forgotten password cannot be changed, and nobody is notified of proposals, cancellations or messages.
 - A helper's age and city are declared, not verified.
 
 ## Accessibility

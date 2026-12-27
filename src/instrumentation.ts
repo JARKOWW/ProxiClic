@@ -5,7 +5,7 @@ const REQUIRED = {
   SESSION_SECRET: 'clé de signature des sessions',
   DATABASE_URL: 'adresse de la base de données',
   APP_URL: 'adresse publique du site, utilisée dans les liens des e-mails',
-  BREVO_API_KEY: 'envoi des e-mails (confirmation, mot de passe oublié)',
+  BREVO_API_KEY: 'envoi des e-mails (confirmation, mot de passe oublié, notifications)',
   EMAIL_FROM: 'adresse d’expédition des e-mails',
   CRON_SECRET: 'protection de la purge quotidienne des données',
   LEGAL_EDITOR_NAME: 'mentions légales : éditeur',

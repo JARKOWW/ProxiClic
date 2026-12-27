@@ -37,8 +37,16 @@ export async function deleteAccountData(userId: number, email: string): Promise<
     const ownRequests = await tx.select({ id: requests.id }).from(requests).where(eq(requests.clientId, userId));
     await deleteRequests(tx, idsOf(ownRequests));
 
-    // 3. Ses rendez-vous d'aidant chez les autres.
-    const helperBookings = await tx.select({ id: bookings.id }).from(bookings).where(eq(bookings.helperId, userId));
+    // 3. Ses rendez-vous d'aidant chez les autres. Rendez-vous fixé avec lui → la demande redevient ouverte.
+    const helperBookings = await tx
+      .select({ id: bookings.id, requestId: bookings.requestId, status: bookings.status })
+      .from(bookings)
+      .where(eq(bookings.helperId, userId));
+    const toReopen = helperBookings.filter(({ status }) => status === 'confirmed').map(({ requestId }) => requestId);
+    await tx
+      .update(requests)
+      .set({ status: 'open' })
+      .where(and(eq(requests.status, 'booked'), inArray(requests.id, toReopen)));
     await deleteBookings(tx, idsOf(helperBookings));
 
     // 4. Ses autres conversations et avis.

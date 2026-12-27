@@ -151,9 +151,10 @@ export default function PrivacyPage() {
             </li>
           )}
           <li>
-            <strong>Envoi des e-mails</strong> (confirmation de l’adresse, mot de passe oublié) : Brevo (Sendinblue SAS,
-            106 boulevard Haussmann, 75008 Paris). Seuls votre adresse e-mail, votre prénom et le contenu du message lui
-            sont transmis ; les données restent dans l’Union européenne.
+            <strong>Envoi des e-mails</strong> (confirmation de l’adresse, mot de passe oublié, nouvelles de vos
+            demandes et rendez-vous) : Brevo (Sendinblue SAS, 106 boulevard Haussmann, 75008 Paris). Seuls votre adresse
+            e-mail, votre prénom et le contenu du message lui sont transmis ; les données restent dans l’Union
+            européenne.
           </li>
           <li>
             <strong>Assistant automatique (IA)</strong> : les questions posées à l’assistant « Une question ? » sont

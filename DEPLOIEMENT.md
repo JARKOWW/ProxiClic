@@ -28,7 +28,9 @@ ne doit pas être ouvert au public dans cet état (LCEN, art. 6).
 
 ## 1 bis. E-mails (Brevo)
 
-Les e-mails servent à confirmer l'adresse à l'inscription et à réinitialiser un mot de passe oublié.
+Les e-mails servent à confirmer l'adresse à l'inscription, à réinitialiser un mot de passe oublié et à prévenir
+les membres : proposition reçue, confirmée, non retenue ou annulée, nouveau message. Les administrateurs sont
+prévenus d'un nouveau signalement.
 
 1. Créer un compte sur brevo.com (offre gratuite : 300 e-mails par jour).
 2. Dans **Expéditeurs, domaines et IP dédiées**, ajouter votre domaine et créer chez votre registrar les
@@ -38,7 +40,11 @@ Les e-mails servent à confirmer l'adresse à l'inscription et à réinitialiser
 5. Accepter le DPA de Brevo (sous-traitant, RGPD art. 28). Brevo est déjà cité dans la politique de confidentialité.
 
 Sans ces réglages, le site fonctionne mais aucun e-mail ne part : les nouveaux membres ne peuvent pas confirmer
-leur adresse (donc ni publier ni proposer leur aide) et un mot de passe oublié ne peut pas être changé.
+leur adresse (donc ni publier ni proposer leur aide), un mot de passe oublié ne peut pas être changé et personne
+n'est prévenu de ce qui se passe sur le site.
+
+Les notifications s'arrêtent à 200 e-mails par jour, pour garder de la place aux inscriptions dans l'offre gratuite.
+Offre Brevo plus grande : augmenter `NOTICE_DAILY_LIMIT`. Les comptes fictifs `@example.fr` ne reçoivent jamais rien.
 
 ## 1 ter. Administration et modération
 

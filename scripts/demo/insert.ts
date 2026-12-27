@@ -14,13 +14,14 @@ import {
   users,
 } from '../../src/db/schema';
 import { simpleViewForAge } from '../../src/lib/age';
+import { DEMO_EMAIL_DOMAIN } from '../../src/lib/constants';
 import { hashPassword } from '../../src/lib/password';
 import { DAY, HOUR, MINUTE } from '../../src/lib/time';
 import { ago, DEMO_CITY, MEMBERS, REQUESTS, type DemoProposal, type DemoRequest } from './data';
 import { REVIEW_EXTRAS } from './review-extras';
 
 /** Reconnaît un compte fictif : son e-mail finit par @example.fr. */
-export const DEMO_EMAILS = '%@example.fr';
+export const DEMO_EMAILS = `%${DEMO_EMAIL_DOMAIN}`;
 
 /** L'aidant répond à l'avis 5 heures après. */
 export const replyDate = (reviewDate: Date) => new Date(reviewDate.getTime() + 5 * HOUR);
@@ -88,7 +89,7 @@ async function insertMembers(password: string): Promise<MemberIds> {
 
 /** « Inès Benali » → ines.benali@example.fr */
 const demoEmail = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
-  `${firstName}.${lastName}@example.fr`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  `${firstName}.${lastName}${DEMO_EMAIL_DOMAIN}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 // ─── Demandes, rendez-vous, avis, messages ───
 

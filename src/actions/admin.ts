@@ -7,9 +7,11 @@ import { db } from '@/db';
 import { bookings, reports, requests, users } from '@/db/schema';
 import { deleteAccountData } from '@/lib/account';
 import { isAdmin, requireAdmin } from '@/lib/auth';
+import { activeBookingsOf } from '@/lib/bookings';
 import { deleteReviews } from '@/lib/cascade';
 import { ACTIVE_BOOKING_STATUSES } from '@/lib/constants';
 import type { FormState } from '@/lib/form';
+import { emailCancelled } from '@/lib/notifications';
 import { refreshPages } from '@/lib/refresh';
 import { cancelActiveRequests } from '@/lib/requests';
 import { idSchema } from '@/lib/validation';
@@ -36,6 +38,7 @@ export async function blockUser(userId: number): Promise<void> {
   const admin = await requireAdmin();
   const target = await loadTarget(userId, admin.id);
   if (!target || target.blockedAt) return;
+  const affected = await activeBookingsOf(target);
 
   await db.transaction(async (tx) => {
     await tx
@@ -59,6 +62,7 @@ export async function blockUser(userId: number): Promise<void> {
       .where(and(inArray(requests.id, requestIds), eq(requests.status, 'booked')));
   });
 
+  emailCancelled(affected, target.role);
   audit(admin, 'suspension du compte', target.id);
   refreshPages();
 }
@@ -80,7 +84,9 @@ export async function adminDeleteUser(userId: number, _prev: FormState, formData
   const target = await loadTarget(userId, admin.id);
   if (!target) return { error: 'Ce compte ne peut pas être supprimé.' };
 
+  const affected = await activeBookingsOf(target);
   await deleteAccountData(target.id, target.email);
+  emailCancelled(affected, target.role);
   audit(admin, 'suppression du compte', target.id);
   refreshPages();
   redirect('/admin?ok=compte-supprime-admin');
@@ -105,7 +111,7 @@ export async function adminCancelRequest(requestId: number): Promise<void> {
   const id = idSchema.safeParse(requestId);
   if (!id.success) return;
 
-  await db.transaction((tx) => cancelActiveRequests(tx, eq(requests.id, id.data)));
+  emailCancelled(await db.transaction((tx) => cancelActiveRequests(tx, eq(requests.id, id.data))), 'client');
   audit(admin, 'retrait de la demande', id.data);
   refreshPages();
 }

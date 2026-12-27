@@ -94,7 +94,8 @@ Trois types de membres, trois accueils (choisis dans `lib/navigation.ts`) :
 | Les compliments à cocher dans un avis | `src/lib/review-tags.ts` |
 | Qui voit l'adresse, et combien de temps | `src/lib/address.ts` |
 | Le nombre d'essais autorisés (connexion, messages…) | `src/lib/rate-limit.ts` |
-| Le texte des e-mails | `src/lib/auth-emails.ts` |
+| Les e-mails du compte (confirmation, mot de passe) | `src/lib/auth-emails.ts` |
+| Les e-mails qui préviennent (rendez-vous, message, signalement) | `src/lib/notifications.ts` |
 | Les raisons d'un signalement | `src/lib/constants.ts` (`REPORT_REASONS`) |
 | Ce qu'on peut signaler, et ce que l'admin reçoit | `src/lib/reports.ts` |
 | Les réponses de l'assistant | `src/lib/assistant-knowledge.ts` |

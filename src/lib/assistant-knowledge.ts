@@ -122,7 +122,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
     question: 'Comment annuler une demande ?',
     keywords: ['annuler', 'supprimer', 'effacer', 'retirer', 'demande', 'plus besoin', 'regle'],
     answer:
-      'Dans « Vos demandes », appuyez sur « Annuler » à côté de la demande, puis confirmez. Si un rendez-vous était prévu pour cette demande, il est annulé lui aussi.',
+      'Dans « Vos demandes », appuyez sur « Annuler » à côté de la demande, puis confirmez. Si un rendez-vous était prévu pour cette demande, il est annulé lui aussi et l’aidant est prévenu.',
   },
   {
     id: 'apres-visite',
